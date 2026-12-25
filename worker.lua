@@ -102,6 +102,50 @@ local function service(task)
     return true
 end
 
+local lastOwnerHoldReason = nil
+
+local function waitForOwnerClearance()
+    if not C.owner_safety or not C.owner_safety.enabled then
+        return true
+    end
+
+    while not stopRequested do
+        processQueen()
+
+        if stopRequested then return false end
+
+        if not H.checkQueenLease() then
+            stopRequested = true
+            cycleReason = "QUEEN_HEARTBEAT_LOST"
+            H.report(queenId, "QUEEN_LINK_LOST", {})
+            return false
+        end
+
+        local safe, reason = H.ownerClearance()
+        if safe then
+            if lastOwnerHoldReason then
+                H.report(queenId, "OWNER_CLEARANCE_RESTORED", {
+                    previousReason = lastOwnerHoldReason
+                })
+                lastOwnerHoldReason = nil
+            end
+            return true
+        end
+
+        heartbeat("OWNER_SAFE_HOLD")
+        showStatus("OWNER SAFETY HOLD: " .. tostring(reason))
+
+        if reason ~= lastOwnerHoldReason then
+            H.report(queenId, "OWNER_SAFE_HOLD", { reason = reason })
+            lastOwnerHoldReason = reason
+        end
+
+        sleep(1)
+    end
+
+    return false
+end
+
 local function turnLeft()
     turtle.turnLeft()
     path[#path + 1] = "L"
@@ -113,6 +157,10 @@ local function turnRight()
 end
 
 local function convertCurrentCell()
+    if not waitForOwnerClearance() then
+        return false, "OWNER_SAFETY_STOPPED"
+    end
+
     local ok, converted = H.convertCurrentCell(queenId)
     if not ok then return false, converted end
 
@@ -122,6 +170,7 @@ end
 
 local function moveForward(task)
     if not service(task) then return false, cycleReason end
+    if not waitForOwnerClearance() then return false, cycleReason end
 
     if H.countSalvageSlots() >= C.worker.max_salvage_slots then
         return false, "INVENTORY_NEAR_FULL"
@@ -246,6 +295,10 @@ local function returnHome()
     showStatus("Retracing recorded route.")
 
     for i = #path, 1, -1 do
+        if not waitForOwnerClearance() then
+            return false, cycleReason
+        end
+
         processQueen()
         if stopRequested then
             return false, cycleReason
@@ -472,6 +525,8 @@ print("BIOMASS mode converts only Spore/mycelium/sculk targets.")
 print("WORLD mode also converts configured natural terrain.")
 print("Carry black concrete / blackstone for visible infection.")
 print("Output chest LEFT. Fuel chest BEHIND.")
+print("Owner safety radius: " .. tostring(C.owner_safety.radius) .. " blocks.")
+print("Requires fresh Player Detector scan and GPS fix when owner is nearby/online.")
 sleep(2)
 
 H.sendHeartbeat(queenId, role, "BOOT")
