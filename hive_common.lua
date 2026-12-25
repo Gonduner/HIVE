@@ -54,15 +54,16 @@ function H.verifyMessage(message, expectedSender)
     local now = os.epoch and os.epoch("utc") or (os.time() * 1000)
     if math.abs(now - message.issuedAt) > 60000 then return false end
 
-    local previous = H.lastSequences[expectedSender] or 0
-    if message.sequence <= previous then return false end
-
     local supplied = message.auth
     message.auth = nil
     local expected = Crypto.hmac(H.networkKey, Crypto.canonical(message))
     message.auth = supplied
 
     if supplied ~= expected then return false end
+
+    local accepted = Crypto.acceptSequence(expectedSender, message.sequence)
+    if not accepted then return false end
+
     H.lastSequences[expectedSender] = message.sequence
     return true
 end
