@@ -242,6 +242,15 @@ public final class HiveMod {
                                         "Missing IDs (first 12): " + preview), false);
                             }
                             return found;
+                        }))
+                        .then(Commands.literal("scan").executes(context -> {
+                            var source = context.getSource();
+                            List<String> report = HiveGrowth.sporeThreatReport(
+                                    source.getLevel(), BlockPos.containing(source.getPosition()), 96);
+                            for (String line : report) {
+                                source.sendSuccess(() -> Component.literal(line), false);
+                            }
+                            return 1;
                         })))
                 .then(Commands.literal("infection")
                         .then(Commands.literal("status").executes(context -> {

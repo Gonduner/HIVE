@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 
 public class HiveCrawlerEntity extends Monster {
     public HiveCrawlerEntity(EntityType<? extends HiveCrawlerEntity> type, Level level) {
@@ -72,9 +73,30 @@ public class HiveCrawlerEntity extends Monster {
             if (paused) {
                 setTarget(null);
                 getNavigation().stop();
-            } else if (getTarget() instanceof Player player
-                    && !HiveWorldState.isHostilePlayer(player)) {
-                setTarget(null);
+            } else {
+                if (getTarget() instanceof Player player && !HiveWorldState.isHostilePlayer(player)) {
+                    setTarget(null);
+                }
+
+                // Re-check the command organism every second. This lets assault units
+                // abandon distractions and converge on the enemy colony's living brain.
+                if (tickCount % 20 == 0
+                        && (getTarget() == null || !HiveGrowth.isSporeCommandNode(getTarget()))) {
+                    double range = Math.min(64.0D, getAttributeValue(Attributes.FOLLOW_RANGE));
+                    AABB searchArea = getBoundingBox().inflate(range);
+                    Mob nearestCommand = null;
+                    double nearestDistance = Double.MAX_VALUE;
+                    for (Mob candidate : level().getEntitiesOfClass(
+                            Mob.class, searchArea, HiveGrowth::isSporeCommandNode)) {
+                        if (!canAttack(candidate)) continue;
+                        double distance = distanceToSqr(candidate);
+                        if (distance < nearestDistance) {
+                            nearestDistance = distance;
+                            nearestCommand = candidate;
+                        }
+                    }
+                    if (nearestCommand != null) setTarget(nearestCommand);
+                }
             }
         }
         super.tick();

@@ -2,7 +2,9 @@ package com.gonduner.hive;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -81,7 +83,35 @@ final class HiveGrowth {
         String path = id.getPath().toLowerCase(java.util.Locale.ROOT);
         return path.contains("hivemind") || path.contains("hive_mind")
                 || path.contains("phroto") || (path.contains("proto") && path.contains("mind"))
-                || path.equals("mind");
+                || path.contains("reconstructed") && path.contains("mind");
+    }
+
+    static List<String> sporeThreatReport(ServerLevel level, BlockPos center, int radius) {
+        AABB searchArea = new AABB(center).inflate(radius);
+        Map<String, Integer> counts = new TreeMap<>();
+        int commandNodes = 0;
+
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, searchArea, HiveGrowth::isSporeMob)) {
+            ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+            if (id == null) continue;
+            counts.merge(id.toString(), 1, Integer::sum);
+            if (isSporeCommandNode(mob)) commandNodes++;
+        }
+
+        List<String> report = new ArrayList<>();
+        int total = counts.values().stream().mapToInt(Integer::intValue).sum();
+        report.add("Loaded Spore mobs within " + radius + " blocks: " + total
+                + "; recognised Proto/Reconstructed Mind command nodes: " + commandNodes + ".");
+        if (counts.isEmpty()) {
+            report.add("No loaded Spore Mob entities were found in this area.");
+        } else {
+            counts.entrySet().stream()
+                    .sorted((left, right) -> Integer.compare(right.getValue(), left.getValue()))
+                    .limit(10)
+                    .forEach(entry -> report.add(entry.getKey() + " x" + entry.getValue()));
+        }
+        report.add("This scan checks loaded living Mob entities only; it does not inspect dormant blocks or unloaded chunks.");
+        return report;
     }
 
     static boolean hasSporeBlockNear(ServerLevel level, BlockPos origin, int radius, RandomSource random) {

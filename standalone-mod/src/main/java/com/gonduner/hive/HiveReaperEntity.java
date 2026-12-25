@@ -22,7 +22,7 @@ public final class HiveReaperEntity extends HiveCrawlerEntity {
                 .add(Attributes.MOVEMENT_SPEED, 0.36D)
                 .add(Attributes.ATTACK_DAMAGE, 7.0D)
                 .add(Attributes.ARMOR, 4.0D)
-                .add(Attributes.FOLLOW_RANGE, 36.0D)
+                .add(Attributes.FOLLOW_RANGE, 56.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.32D);
     }
 }

@@ -23,7 +23,7 @@ public final class HiveSiegebreakerEntity extends HiveCrawlerEntity {
                 .add(Attributes.MOVEMENT_SPEED, 0.22D)
                 .add(Attributes.ATTACK_DAMAGE, 13.0D)
                 .add(Attributes.ARMOR, 12.0D)
-                .add(Attributes.FOLLOW_RANGE, 48.0D)
+                .add(Attributes.FOLLOW_RANGE, 64.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.82D);
     }
 
@@ -34,7 +34,7 @@ public final class HiveSiegebreakerEntity extends HiveCrawlerEntity {
                 || !HiveGrowth.isGrowthEnabled(serverLevel)) return;
 
         if (tickCount % 90 == 0 && getTarget() != null && HiveGrowth.isSporeMob(getTarget())) {
-            HiveGrowth.pulseSporeHostiles(serverLevel, blockPosition(), 4.5F, 7, 100);
+            HiveGrowth.pulseSporeHostiles(serverLevel, blockPosition(), 6.0F, 8, 120);
         }
     }
 }
