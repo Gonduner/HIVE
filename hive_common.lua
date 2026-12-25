@@ -343,7 +343,7 @@ end
 -- Fail-closed spatial safety check for the single whitelisted owner.
 -- Requires a fresh Player Detector scan and GPS whenever the owner is online
 -- in the Worker's configured dimension.
-function H.ownerClearance()
+function H.ownerClearance(extraRadius)
     if not C.owner_safety or not C.owner_safety.enabled then
         return true, "OWNER_SAFETY_DISABLED"
     end
@@ -392,6 +392,7 @@ function H.ownerClearance()
     local dy = y - position.y
     local dz = z - position.z
     local radius = tonumber(C.owner_safety.radius) or 24
+    radius = radius + math.max(0, tonumber(extraRadius) or 0)
 
     if dx * dx + dy * dy + dz * dz <= radius * radius then
         return false, "OWNER_WITHIN_SAFE_RADIUS"
