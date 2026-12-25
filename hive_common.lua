@@ -8,7 +8,6 @@ local H = {
     lastHeartbeat = 0,
     emergency = false,
     roleChanged = false,
-    sequence = 0,
     lastSequences = {}
 }
 
@@ -31,9 +30,8 @@ H.networkKey = loadNetworkKey()
 function H.signMessage(message)
     if type(message) ~= "table" or not H.networkKey then return false end
 
-    H.sequence = H.sequence + 1
     message.senderId = os.getComputerID()
-    message.sequence = H.sequence
+    message.sequence = Crypto.nextSequence("hive_out_seq.txt")
     message.issuedAt = os.epoch and os.epoch("utc") or (os.time() * 1000)
     message.auth = nil
     message.auth = Crypto.hmac(H.networkKey, Crypto.canonical(message))
