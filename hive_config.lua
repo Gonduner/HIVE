@@ -1,11 +1,11 @@
 -- HIVE CONFIGURATION
--- Phase 2: bounded expansion, Spore cleanup, construction, and supply relay.
+-- Phase 2.1: faster patrol, low-vegetation clearing, and inventory-aware docking.
 
 local C = {}
 
 C.protocol = "HIVE_ORGANISM_V3"
 C.version = 2
-C.heartbeat_interval = 5
+C.heartbeat_interval = 2
 C.offline_timeout = 20
 
 C.role_sequence = {
@@ -27,16 +27,16 @@ C.worker = {
     growth_step = 2,
     minimum_start_fuel = 80,
     reserve_fuel = 16,
-    cycle_delay = 20,
-    dig_delay = 0.2
+    max_salvage_slots = 10,
+    cycle_delay = 3,
+    dig_delay = 0.05
 }
 
 C.supplier = {
     transfer_interval = 3
 }
 
--- Only these exact blocks may be removed by Workers.
--- Unknown blocks, vanilla terrain, ores, containers, and structures are protected.
+-- Infection blocks: only these exact blocks count as biomass purging.
 C.purge_blocks = {
     ["minecraft:mycelium"] = true,
     ["minecraft:sculk"] = true,
@@ -73,6 +73,24 @@ C.purge_blocks = {
     ["spore:infested_stone_bricks"] = true
 }
 
+-- Harmless low vegetation that may be cleared to keep a patrol route open.
+-- These are NOT counted as Spore biomass.
+C.soft_clear_blocks = {
+    ["minecraft:short_grass"] = true,
+    ["minecraft:fern"] = true,
+    ["minecraft:dead_bush"] = true,
+
+    ["regions_unexplored:sandy_grass"] = true,
+    ["regions_unexplored:steppe_grass"] = true,
+    ["regions_unexplored:medium_grass"] = true,
+    ["regions_unexplored:ashen_grass"] = true,
+    ["regions_unexplored:frozen_grass"] = true,
+    ["regions_unexplored:windswept_grass"] = true,
+    ["regions_unexplored:bladed_grass"] = true,
+    ["regions_unexplored:grass_sprouts"] = true,
+    ["regions_unexplored:mycotoxic_grass"] = true
+}
+
 C.fuel_items = {
     ["minecraft:coal"] = true,
     ["minecraft:charcoal"] = true,
@@ -86,8 +104,6 @@ C.container_blocks = {
     ["minecraft:barrel"] = true
 }
 
--- Clean vanilla blocks used to replace infected floor blocks.
--- These are kept in the Worker inventory and are not deposited as salvage.
 C.floor_priority = {
     "minecraft:polished_blackstone_bricks",
     "minecraft:blackstone",
