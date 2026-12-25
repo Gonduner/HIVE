@@ -42,6 +42,11 @@ jobs:
       - name: Build standalone HIVE mod
         run: gradle --no-daemon -p standalone-mod clean build
 
+      - name: Verify NeoForge metadata is inside the JAR
+        shell: bash
+        run: |
+          jar tf standalone-mod/build/libs/*.jar | grep -Fx 'META-INF/neoforge.mods.toml'
+
       - name: Publish standalone JAR into the repository
         shell: bash
         run: |
