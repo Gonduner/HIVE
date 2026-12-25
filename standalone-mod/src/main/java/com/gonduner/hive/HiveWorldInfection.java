@@ -35,7 +35,7 @@ public final class HiveWorldInfection {
         if (players.isEmpty()) return;
 
         HiveWorldState worldState = HiveWorldState.get(level);
-        if (!worldState.canTrackMoreSeededChunks()) return;
+        if (!worldState.canTrackMoreSeededChunks() && !worldState.canTrackMoreSiegeChunks()) return;
 
         int maximumSeeds = HiveConfig.WORLD_SEEDS_PER_CYCLE.get();
         int placed = 0;
@@ -61,18 +61,32 @@ public final class HiveWorldInfection {
                 if (surfaceY <= level.getMinBuildHeight()) continue;
 
                 BlockPos groundPos = new BlockPos(x, surfaceY - 1, z);
-                if (!level.hasChunkAt(groundPos) || worldState.isChunkSeeded(level, groundPos)) continue;
+                if (!level.hasChunkAt(groundPos)) continue;
                 if (!HiveGrowth.isClearOfPlayers(level, groundPos, HiveConfig.PLAYER_SAFE_RADIUS.get())) continue;
 
                 BlockState ground = level.getBlockState(groundPos);
-                if (level.getBlockEntity(groundPos) != null || !HiveGrowth.isNaturalSeedTarget(ground)) continue;
+                if (level.getBlockEntity(groundPos) != null) continue;
+                boolean naturalGround = HiveGrowth.isNaturalSeedTarget(ground);
+                boolean sporeBlock = HiveGrowth.isSporeTarget(ground);
+                boolean sporeFront = sporeBlock || HiveGrowth.hasSporeBlockNear(level, groundPos,
+                        HiveConfig.SIEGE_SEED_RADIUS.get(), random);
 
-                Block seedBlock = random.nextInt(HiveConfig.WORLD_CORE_SEED_CHANCE.get()) == 0
-                        ? HiveMod.HIVE_CORE.get()
-                        : HiveMod.HIVE_BIOMASS.get();
+                if (sporeFront) {
+                    if ((!naturalGround && !sporeBlock)
+                            || worldState.isSiegeChunkSeeded(level, groundPos)
+                            || !worldState.canTrackMoreSiegeChunks()) continue;
+                } else {
+                    if (worldState.isChunkSeeded(level, groundPos) || !naturalGround
+                            || !worldState.canTrackMoreSeededChunks()) continue;
+                }
+
+                Block seedBlock = sporeFront ? HiveMod.HIVE_CORE.get()
+                        : (random.nextInt(HiveConfig.WORLD_CORE_SEED_CHANCE.get()) == 0
+                                ? HiveMod.HIVE_CORE.get() : HiveMod.HIVE_BIOMASS.get());
 
                 if (!level.setBlockAndUpdate(groundPos, seedBlock.defaultBlockState())) continue;
                 worldState.markChunkSeeded(level, groundPos);
+                if (sporeFront) worldState.markSiegeChunkSeeded(level, groundPos);
                 worldState.recordChunk(level, groundPos);
                 placed++;
             }

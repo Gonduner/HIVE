@@ -61,12 +61,71 @@ final class HiveGrowth {
             "spore:infested_laboratory_block2", "spore:infested_laboratory_block3"
     );
 
+    private static final List<String> SPORE_BIOMASS_PATH_HINTS = List.of(
+            "biomass", "infested", "fung", "mycel", "growth", "membrane",
+            "rotten", "root", "bloomfung", "organite", "scrap", "flesh",
+            "sicken", "calcified", "gastric", "clamp", "stem", "spore"
+    );
+
     private HiveGrowth() {
     }
 
     static boolean isSporeMob(LivingEntity entity) {
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
         return id != null && id.getNamespace().equals("spore") && entity.isAlive();
+    }
+
+    static boolean isSporeCommandNode(LivingEntity entity) {
+        if (!isSporeMob(entity)) return false;
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        String path = id.getPath().toLowerCase(java.util.Locale.ROOT);
+        return path.contains("hivemind") || path.contains("hive_mind")
+                || path.contains("phroto") || (path.contains("proto") && path.contains("mind"))
+                || path.equals("mind");
+    }
+
+    static boolean hasSporeBlockNear(ServerLevel level, BlockPos origin, int radius, RandomSource random) {
+        if (isSporeTarget(level.getBlockState(origin)) && level.getBlockEntity(origin) == null) return true;
+        int radiusSquared = radius * radius;
+        int sampleCount = Math.max(24, radius * 6);
+        for (int i = 0; i < sampleCount; i++) {
+            int dx = random.nextInt(radius * 2 + 1) - radius;
+            int dy = random.nextInt(radius * 2 + 1) - radius;
+            int dz = random.nextInt(radius * 2 + 1) - radius;
+            if (dx * dx + dy * dy + dz * dz > radiusSquared) continue;
+            BlockPos targetPos = origin.offset(dx, dy, dz);
+            if (!level.hasChunkAt(targetPos) || level.getBlockEntity(targetPos) != null) continue;
+            if (isSporeTarget(level.getBlockState(targetPos))) return true;
+        }
+        return false;
+    }
+
+    static void pressureSporeFront(ServerLevel level, BlockPos source, RandomSource random,
+                                   int radius, int samples, int maxConversions, int chanceDenominator) {
+        if (!isGrowthEnabled(level) || radius < 1 || samples < 1 || maxConversions < 1
+                || chanceDenominator < 1 || random.nextInt(chanceDenominator) != 0
+                || !isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
+
+        int radiusSquared = radius * radius;
+        int converted = 0;
+        for (int i = 0; i < samples && converted < maxConversions; i++) {
+            int dx = random.nextInt(radius * 2 + 1) - radius;
+            int dy = random.nextInt(radius * 2 + 1) - radius;
+            int dz = random.nextInt(radius * 2 + 1) - radius;
+            int distanceSquared = dx * dx + dy * dy + dz * dz;
+            if (distanceSquared == 0 || distanceSquared > radiusSquared) continue;
+
+            BlockPos targetPos = source.offset(dx, dy, dz);
+            if (!level.hasChunkAt(targetPos)
+                    || !isClearOfPlayers(level, targetPos, HiveConfig.PLAYER_SAFE_RADIUS.get())
+                    || level.getBlockEntity(targetPos) != null) continue;
+            if (!isSporeTarget(level.getBlockState(targetPos))) continue;
+
+            if (level.setBlockAndUpdate(targetPos, HiveMod.HIVE_BLIGHT.get().defaultBlockState())) {
+                HiveWorldState.get(level).recordChunk(level, targetPos);
+                converted++;
+            }
+        }
     }
 
     static boolean isNaturalSeedTarget(BlockState state) {
@@ -172,9 +231,16 @@ final class HiveGrowth {
         return isSporeTarget(state);
     }
 
-    private static boolean isSporeTarget(BlockState state) {
+    static boolean isSporeTarget(BlockState state) {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        return id != null && SPORE_TARGETS.contains(id.toString());
+        if (id == null || !id.getNamespace().equals("spore")) return false;
+        if (SPORE_TARGETS.contains(id.toString())) return true;
+
+        String path = id.getPath().toLowerCase(java.util.Locale.ROOT);
+        if (path.contains("hivemind") || path.contains("hive_mind")
+                || path.contains("phroto") || (path.contains("proto") && path.contains("mind"))
+                || path.contains("calamity")) return false;
+        return SPORE_BIOMASS_PATH_HINTS.stream().anyMatch(path::contains);
     }
 
     static int sporeTargetCount() {

@@ -28,6 +28,7 @@ public final class HiveWorldState extends SavedData {
     private String ownerUuid = "";
     private final Set<String> infectedChunks = new TreeSet<>();
     private final Set<String> seededChunks = new TreeSet<>();
+    private final Set<String> siegeSeededChunks = new TreeSet<>();
 
     public static HiveWorldState get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, DATA_NAME);
@@ -44,6 +45,7 @@ public final class HiveWorldState extends SavedData {
         state.ownerUuid = tag.getString("OwnerUUID");
         readStringSet(tag, "InfectedChunks", state.infectedChunks);
         readStringSet(tag, "SeededChunks", state.seededChunks);
+        readStringSet(tag, "SiegeSeededChunks", state.siegeSeededChunks);
         return state;
     }
 
@@ -61,6 +63,7 @@ public final class HiveWorldState extends SavedData {
         tag.putString("OwnerUUID", ownerUuid);
         writeStringSet(tag, "InfectedChunks", infectedChunks);
         writeStringSet(tag, "SeededChunks", seededChunks);
+        writeStringSet(tag, "SiegeSeededChunks", siegeSeededChunks);
         return tag;
     }
 
@@ -118,8 +121,24 @@ public final class HiveWorldState extends SavedData {
         return added;
     }
 
+    public boolean isSiegeChunkSeeded(ServerLevel level, BlockPos pos) {
+        return siegeSeededChunks.contains(chunkKey(level, pos));
+    }
+
+    public boolean canTrackMoreSiegeChunks() {
+        return siegeSeededChunks.size() < HiveConfig.MAX_SEEDED_CHUNKS.get();
+    }
+
+    public boolean markSiegeChunkSeeded(ServerLevel level, BlockPos pos) {
+        if (!canTrackMoreSiegeChunks()) return false;
+        boolean added = siegeSeededChunks.add(chunkKey(level, pos));
+        if (added) setDirty();
+        return added;
+    }
+
     public int getInfectedChunkCount() { return infectedChunks.size(); }
     public int getSeededChunkCount() { return seededChunks.size(); }
+    public int getSiegeSeededChunkCount() { return siegeSeededChunks.size(); }
     public List<String> getInfectedChunks() { return new ArrayList<>(infectedChunks); }
 
     public boolean isProtected(ServerPlayer player) {

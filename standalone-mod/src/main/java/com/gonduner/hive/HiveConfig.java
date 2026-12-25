@@ -25,6 +25,20 @@ public final class HiveConfig {
             BUILDER.comment("One Core for this many natural seed placements; remaining seeds are Biomass.")
                     .defineInRange("worldCoreSeedChance", 12, 2, 100);
 
+    public static final ModConfigSpec.IntValue SIEGE_SEED_RADIUS =
+            BUILDER.comment("Radius used to recognise a nearby Spore biomass front when selecting an autonomous seed site.")
+                    .defineInRange("siegeSeedRadius", 8, 2, 24);
+
+    public static final ModConfigSpec.IntValue CORE_SIEGE_RADIUS =
+            BUILDER.comment("Radius around each HIVE Core in which it searches for eligible Spore biomass to assimilate.")
+                    .defineInRange("coreSiegeRadius", 12, 2, 32);
+    public static final ModConfigSpec.IntValue CORE_SIEGE_SAMPLES =
+            BUILDER.comment("Bounded block samples per Core siege pulse; higher values find more targets but cost more server time.")
+                    .defineInRange("coreSiegeSamples", 24, 4, 64);
+    public static final ModConfigSpec.IntValue CORE_SIEGE_CHANCE =
+            BUILDER.comment("One siege pulse per this many Core random ticks.")
+                    .defineInRange("coreSiegeChance", 3, 1, 100);
+
     public static final ModConfigSpec.IntValue PLAYER_SAFE_RADIUS =
             BUILDER.comment("Radius around any player in which new natural growth and infection seeding are blocked.")
                     .defineInRange("playerSafeRadius", 24, 4, 128);
@@ -57,6 +71,9 @@ public final class HiveConfig {
     public static final ModConfigSpec.IntValue REAPER_CHANCE =
             BUILDER.comment("One Reaper for this many successful Nest spawn rolls; Reapers specialise in hunting Spore monsters.")
                     .defineInRange("reaperChance", 5, 1, 100);
+    public static final ModConfigSpec.IntValue SIEGEBREAKER_CHANCE =
+            BUILDER.comment("One heavy Siege Breaker for this many successful Nest spawn rolls.")
+                    .defineInRange("siegebreakerChance", 12, 1, 100);
     public static final ModConfigSpec.IntValue BRUTE_CHANCE =
             BUILDER.comment("One Brute for this many successful Nest spawn rolls; remaining spawns are Crawlers.")
                     .defineInRange("bruteChance", 9, 1, 100);
