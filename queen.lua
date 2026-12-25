@@ -50,15 +50,14 @@ local function verifyMessage(message, sender)
     local now = os.epoch and os.epoch("utc") or (os.time() * 1000)
     if math.abs(now - message.issuedAt) > 60000 then return false end
 
-    local previous = inboundSequences[sender] or 0
-    if message.sequence <= previous then return false end
-
     local supplied = message.auth
     message.auth = nil
     local expected = Crypto.hmac(NETWORK_KEY, Crypto.canonical(message))
     message.auth = supplied
 
     if supplied ~= expected then return false end
+    if not Crypto.acceptSequence(sender, message.sequence) then return false end
+
     inboundSequences[sender] = message.sequence
     return true
 end
