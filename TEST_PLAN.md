@@ -1,4 +1,4 @@
-# HIVE 3.0.0-rc2 – Required test plan
+# HIVE 3.0.0-rc3 – Required test plan
 
 Do not deploy to a valuable survival world until these tests pass in a backup or disposable copy of the exact 1.21.1 modpack.
 
@@ -9,6 +9,8 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 - [ ] Install one turtle with installer drone and enter the same key.
 - [ ] Run doctor on both devices.
 - [ ] Confirm missing key or incorrect key prevents communication.
+- [ ] Confirm Queen installer downloads hive_raid.lua and doctor checks it.
+- [ ] Confirm all devices use protocol V4 and old V3 devices do not join.
 - [ ] Confirm the public repository contains no hive_secret.txt.
 - [ ] Confirm GitHub Actions Lua 5.2 syntax and crypto tests pass.
 
@@ -40,6 +42,11 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 - [ ] Move outside the 48-block radius; confirm it resumes after the next fresh Player Detector scan.
 - [ ] Test with owner in a different dimension; confirm multidimensional detection reports the correct dimension and Worker does not treat the owner as nearby in its configured dimension.
 - [ ] Test an incomplete owner record (UUID visible but coordinates unavailable); confirm Worker holds rather than assuming safe.
+- [ ] Arm RAID with only the owner online; confirm OVERDRIVE does not activate.
+- [ ] Join with a second test player whose UUID resolves; confirm RAID activates OVERDRIVE.
+- [ ] Confirm RAID returns to the previous mode after the second player leaves.
+- [ ] Confirm RAID disarm restores the previous mode even while the second player is online.
+- [ ] Confirm a detector error does not falsely count as an all-clear.
 
 ## Stage D – Worker in BIOMASS mode
 
@@ -75,7 +82,16 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 - [ ] Put only coal/charcoal in input; confirm output receives fuel.
 - [ ] Put a non-fuel item in Supplier input in a disposable test and verify it is not transferred as fuel.
 
-## Stage G – WORLD mode and backup
+## Stage G – OVERDRIVE mode
+
+- [ ] Only after BIOMASS mode passes, back up the disposable world.
+- [ ] Run `mode overdrive confirm`.
+- [ ] Confirm known biomass and configured natural terrain are converted on all six faces.
+- [ ] Confirm stone, ores, chests, machines, unknown blocks and structures remain protected.
+- [ ] Confirm the Worker patrol limit increases from 4 to 8 and it has enough fuel/material.
+- [ ] Run `mode off`; confirm no conversion occurs.
+
+## Stage H – WORLD mode and backup
 
 - [ ] Only after BIOMASS mode tests pass, take a second world backup.
 - [ ] Run mode world confirm in the disposable test area.
