@@ -23,6 +23,7 @@ C.owner_safety = {
     enabled = true,
     dimension = "minecraft:overworld",
     radius = 48,
+    move_buffer = 1,
     scan_max_age = 5
 }
 
@@ -54,6 +55,14 @@ C.worker = {
     cycle_delay = 3,
     dig_delay = 0.05,
     queen_lease_timeout = 25
+}
+
+C.supplier = {
+    transfer_interval = 5
+}
+
+C.builder = {
+    retry_interval = 10
 }
 
 C.infection = {
@@ -106,7 +115,39 @@ C.infection = {
         ["spore:infested_sand"] = true,
         ["spore:infested_soul_sand"] = true,
         ["spore:infested_stone"] = true,
-        ["spore:infested_stone_bricks"] = true
+        ["spore:infested_stone_bricks"] = true,
+
+        -- Additional Spore 1.21.1 biomass, hazards, infested laboratory blocks,
+        -- fungal growths and decayed foliage from the documented block catalogue.
+        ["spore:organite"] = true,
+        ["spore:growths_big"] = true,
+        ["spore:growths_small"] = true,
+        ["spore:growth_mycelium"] = true,
+        ["spore:mycelium_veins"] = true,
+        ["spore:fungal_roots"] = true,
+        ["spore:glowshroom"] = true,
+        ["spore:fungal_stem_sapling"] = true,
+        ["spore:fungal_stem"] = true,
+        ["spore:fungal_stem_top"] = true,
+        ["spore:hanging_fungal_stem"] = true,
+        ["spore:underwater_fungal_stem"] = true,
+        ["spore:underwater_fungal_stem_top"] = true,
+        ["spore:bloomfung"] = true,
+        ["spore:bloomfung2"] = true,
+        ["spore:rotten_branch"] = true,
+        ["spore:rotten_bush"] = true,
+        ["spore:rotten_fern"] = true,
+        ["spore:rotten_grass"] = true,
+        ["spore:rotten_crops"] = true,
+        ["spore:wall_growths_fleshy"] = true,
+        ["spore:wall_growths_big"] = true,
+        ["spore:wall_growths"] = true,
+        ["spore:fungal_clamp"] = true,
+        ["spore:overgrown_spawner"] = true,
+        ["spore:infested_laboratory_block"] = true,
+        ["spore:infested_laboratory_block1"] = true,
+        ["spore:infested_laboratory_block2"] = true,
+        ["spore:infested_laboratory_block3"] = true
     },
 
     -- WORLD mode is deliberately opt-in because it irreversibly converts terrain.
