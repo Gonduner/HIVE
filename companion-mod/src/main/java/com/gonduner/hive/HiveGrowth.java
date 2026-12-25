@@ -7,6 +7,9 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -130,6 +133,29 @@ final class HiveGrowth {
 
             level.setBlockAndUpdate(targetPos, HiveMod.HIVE_BIOMASS.get().defaultBlockState());
             converted++;
+        }
+    }
+
+    static void pulseHostiles(ServerLevel level, BlockPos source, float damage,
+                               int radius, int witherTicks) {
+        if (!growthEnabled || damage <= 0.0F || radius < 1) return;
+
+        AABB area = new AABB(source).inflate(radius);
+        for (Monster monster : level.getEntitiesOfClass(Monster.class, area)) {
+            if (!monster.isAlive() || !monster.isWithinRestriction()) {
+                // isWithinRestriction is not used as a permission check; the
+                // entity can still be within the effect radius even when false.
+            }
+
+            double dx = monster.getX() - (source.getX() + 0.5D);
+            double dy = monster.getY() - (source.getY() + 0.5D);
+            double dz = monster.getZ() - (source.getZ() + 0.5D);
+            if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
+
+            monster.hurt(level.damageSources().magic(), damage);
+            if (monster.isAlive()) {
+                monster.addEffect(new MobEffectInstance(MobEffects.WITHER, witherTicks, 0));
+            }
         }
     }
 
