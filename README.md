@@ -1,12 +1,12 @@
 # HIVE – Autonomous Techno-Organic Colony
 
-**Release:** 3.0.0-rc2  
+**Release:** 3.0.0-rc3  
 **Target:** Minecraft 1.21.1 / CC:Tweaked 1.122.0 / CraftOS 1.9  
 **Mod environment:** NeoForge with Connector, Advanced Peripherals 0.8.2a, Regions Unexplored, Spore and Create/Aeronautics.
 
 HIVE is a Ravager-inspired techno-organic machine infection. Its visual language is black matter, blackstone, industrial blocks and chain-like cable elements. It competes with the Spore infection by replacing selected hostile biomass with black HIVE material, expanding a persistent patrol territory and building dark relay structures.
 
-This is a **release candidate**, not a certified production build. It has passed an automated Lua 5.2 syntax scan and cryptographic known-vector tests. Turtle movement, block registry IDs, Player Detector range, chunk loading, inventory logistics and emergency behaviour still require live testing in the exact modpack.
+This is a **release candidate**, not a certified production build. CI parses all Lua files and runs cryptography, shared-library and RAID-state tests. Turtle movement, block registry IDs, Player Detector range, chunk loading, inventory logistics, owner exclusion and emergency behaviour still require live testing in the exact modpack.
 
 ## What this release does
 
@@ -15,11 +15,13 @@ This is a **release candidate**, not a certified production build. It has passed
 - A Worker explores a persistent square-spiral sequence of rectangular sectors.
 - In BIOMASS mode the Worker replaces whitelisted Spore/mycelium/sculk blocks with black HIVE blocks carried in its inventory.
 - In WORLD mode it additionally replaces a short, explicit list of natural terrain blocks.
+- OVERDRIVE mode converts all six faces around a patrol cell, also replaces configured natural terrain, uses shorter cycle pauses and expands the Worker sector limit from 4 to 8.
+- The optional RAID protocol automatically switches the colony into OVERDRIVE when the Player Detector confirms a non-owner player, then restores the previous infection mode after the threat clears.
 - Low, whitelisted vegetation (including Regions Unexplored sandy_grass) can be cleared as a movement obstruction.
 - A Builder can construct a small black relay node.
 - A stationary Supplier transfers fuel from an input chest to an output chest.
 - A Soldier acts as a sentry: it displays Queen-reported hostile player alerts and can use an attached speaker for a warning sound.
-- Queen commands support an owner UUID whitelist, infection-mode changes, role reassignment and a latched emergency stop.
+- Queen commands support an owner UUID whitelist, infection-mode changes, optional automatic RAID escalation, role reassignment, authorized Worker route recovery and a latched emergency stop.
 - Rednet messages are signed with HMAC-SHA256 using a secret stored locally on the Queen and drones. Messages are authenticated, not encrypted.
 - A diagnostic program checks files, modem, HTTP, key and optional Player Detector hardware.
 - startup.lua is installed on both types of device. After reboot, it starts the Queen on computers and the drone supervisor on turtles.
@@ -57,7 +59,10 @@ The Queen terminal supports:
 
 - mode biomass – converts only configured Spore biomass, infested blocks, mycelium and sculk targets.
 - mode world confirm – also converts the explicitly configured natural terrain allowlist. This is destructive and should only be enabled in a disposable, backed-up world.
-- mode off – disables block conversion. Low-vegetation route clearing remains available.
+- mode overdrive confirm – combines configured biomass and natural-terrain targets, converts the floor, ceiling and four horizontal faces at each cell, and expands the Worker search radius to 8 sectors. This is highly destructive.
+- mode off – disables block conversion.
+
+The optional RAID protocol is disarmed by default. Use `raid arm` to let a confirmed non-owner UUID trigger OVERDRIVE automatically. It returns to the previous mode after the detector reports no hostile players. Use `raid disarm` to cancel this behaviour. A missing or failed detector scan does not count as an all-clear. Low-vegetation route clearing remains available.
 
 Every Worker needs approved palette blocks in its inventory:
 
@@ -79,7 +84,7 @@ Queen commands:
 
 Only an exact UUID match is marked protected. Other players with a resolved UUID are classified as hostile and reported to Soldiers. If the detector cannot resolve a UUID, the player remains unverified rather than being treated as a confirmed target.
 
-The owner whitelist protects the player from HIVE classification/response. Since physical attacks are disabled in this release, the system currently reports threats rather than fighting players.
+The owner whitelist protects the player from HIVE classification and RAID escalation. RAID escalates terrain conversion; it does not use physical attacks. The Soldier remains a warning sentinel.
 
 For detection across dimensions, Advanced Peripherals requires its multidimensional player-detection configuration to be enabled and its maximum range set appropriately. Verify the setting in your installed Advanced Peripherals server config; do not assume the Queen can see every dimension by default.
 
@@ -115,6 +120,10 @@ Run help on the Queen to list commands.
     owner clear
     mode biomass
     mode world confirm
+    mode overdrive confirm
+    raid arm
+    raid disarm
+    raid status
     mode off
     role <computer_id> WORKER
     role <computer_id> BUILDER
@@ -164,6 +173,7 @@ startup.lua is installed on both types of device. After reboot, it starts queen.
 
 - hive_config.lua – release, roles, infection allowlists, palette, timing and safety configuration.
 - hive_crypto.lua – SHA-256, HMAC-SHA256, canonical serialization and persistent message sequence.
+- hive_raid.lua – tested Queen RAID escalation state machine.
 - hive_common.lua – shared turtle API, Rednet authentication, inventory, conversion and safe control helpers.
 - queen.lua – central coordinator and command console.
 - drone.lua – turtle registration, role launch and emergency safe hold.
@@ -176,7 +186,9 @@ startup.lua is installed on both types of device. After reboot, it starts queen.
 - startup.lua – HIVE auto-start launcher.
 - gps_host.lua – persistent startup program for dedicated GPS host computers.
 - tests/crypto_test.lua – SHA-256/HMAC known-vector checks.
-- .github/workflows/lua-check.yml – Lua 5.2 syntax and crypto CI.
+- tests/common_test.lua – fuel, infection allowlist, vegetation and owner-clearance checks.
+- tests/raid_test.lua – automatic RAID escalation and restoration checks.
+- .github/workflows/lua-check.yml – Lua 5.2 syntax, crypto, shared-library and RAID-state CI.
 - SERVER_DEPLOYMENT.md – server deployment instructions.
 - TEST_PLAN.md – required staged test plan.
 
