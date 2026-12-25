@@ -4,6 +4,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 
@@ -35,6 +37,14 @@ public final class HiveSiegebreakerEntity extends HiveCrawlerEntity {
 
         if (tickCount % 90 == 0 && getTarget() != null && HiveGrowth.isSporeMob(getTarget())) {
             HiveGrowth.pulseSporeHostiles(serverLevel, blockPosition(), 6.0F, 8, 120);
+        }
+
+        // Proto Hiveminds gain Resistance below half health unless they have Weakness.
+        // A Siege Breaker suppresses that defensive phase while it is actually nearby.
+        if (tickCount % 40 == 0 && getTarget() != null
+                && HiveGrowth.isSporeProtoHivemindType(getTarget())
+                && distanceToSqr(getTarget()) <= 64.0D * 64.0D) {
+            getTarget().addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
         }
     }
 }

@@ -104,6 +104,8 @@ public final class HiveMod {
         modEventBus.addListener(this::registerEntityAttributes);
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
         NeoForge.EVENT_BUS.addListener(HiveWorldInfection::onServerTick);
+        NeoForge.EVENT_BUS.addListener(HiveColonySiege::onServerTick);
+        NeoForge.EVENT_BUS.addListener(HiveColonySiege::onLivingDeath);
     }
 
     private void registerEntityAttributes(EntityAttributeCreationEvent event) {

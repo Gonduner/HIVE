@@ -39,6 +39,19 @@ public final class HiveConfig {
             BUILDER.comment("One siege pulse per this many Core random ticks.")
                     .defineInRange("coreSiegeChance", 3, 1, 100);
 
+    public static final ModConfigSpec.IntValue COLONY_SIEGE_INTERVAL_TICKS =
+            BUILDER.comment("Ticks between HIVE colony-dome assimilation pulses.")
+                    .defineInRange("colonySiegeIntervalTicks", 40, 20, 200);
+    public static final ModConfigSpec.IntValue COLONY_DOME_SAMPLES =
+            BUILDER.comment("Bounded shell-position samples per active Proto Hivemind or reclaimed colony.")
+                    .defineInRange("colonyDomeSamples", 256, 32, 1024);
+    public static final ModConfigSpec.IntValue COLONY_DOME_CONVERSIONS =
+            BUILDER.comment("Maximum Spore dome blocks replaced by HIVE carapace per assimilation pulse.")
+                    .defineInRange("colonyDomeConversions", 6, 1, 32);
+    public static final ModConfigSpec.IntValue COLONY_REPLACEMENT_PLAYER_BUFFER =
+            BUILDER.comment("Minimum distance from any player for one-for-one replacement of documented Spore dome/remnant blocks. Does not allow new HIVE blocks near players.")
+                    .defineInRange("colonyReplacementPlayerBuffer", 8, 4, 24);
+
     public static final ModConfigSpec.IntValue PLAYER_SAFE_RADIUS =
             BUILDER.comment("Radius around any player in which new natural growth and infection seeding are blocked.")
                     .defineInRange("playerSafeRadius", 24, 4, 128);

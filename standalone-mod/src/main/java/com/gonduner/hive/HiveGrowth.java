@@ -40,6 +40,7 @@ final class HiveGrowth {
 
     private static final Set<String> SPORE_TARGETS = Set.of(
             "spore:biomass_block", "spore:calcified_biomass_block",
+            "spore:biomass_lump", "spore:hive_spawn",
             "spore:gastric_biomass_block", "spore:sicken_biomass_block",
             "spore:membrane_block", "spore:rooted_biomass", "spore:rooted_mycelium",
             "spore:freeze_burned_biomass", "spore:rotten_log", "spore:rotten_planks",
@@ -63,6 +64,16 @@ final class HiveGrowth {
             "spore:infested_laboratory_block2", "spore:infested_laboratory_block3"
     );
 
+    private static final Set<String> SPORE_DOME_BLOCKS = Set.of(
+            "spore:biomass_block",
+            "spore:calcified_biomass_block",
+            "spore:gastric_biomass_block",
+            "spore:sicken_biomass_block",
+            "spore:rooted_biomass"
+    );
+
+    private static final String SPORE_BRAIN_REMNANTS = "spore:brain_remnants";
+
     private static final List<String> SPORE_BIOMASS_PATH_HINTS = List.of(
             "biomass", "infested", "fung", "mycel", "growth", "membrane",
             "rotten", "root", "bloomfung", "organite", "scrap", "flesh",
@@ -77,13 +88,46 @@ final class HiveGrowth {
         return id != null && id.getNamespace().equals("spore") && entity.isAlive();
     }
 
+    static boolean isSporeProtoHivemindType(LivingEntity entity) {
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        if (id == null || !id.getNamespace().equals("spore")) return false;
+        String path = id.getPath().toLowerCase(java.util.Locale.ROOT);
+        return path.contains("proto") && path.contains("mind")
+                || path.equals("hivemind") || path.equals("hive_mind");
+    }
+
+    static boolean isSporeHivetumorType(LivingEntity entity) {
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        if (id == null || !id.getNamespace().equals("spore")) return false;
+        String path = id.getPath().toLowerCase(java.util.Locale.ROOT);
+        return path.contains("hivetumor") || path.contains("hive_tumor");
+    }
+
     static boolean isSporeCommandNode(LivingEntity entity) {
         if (!isSporeMob(entity)) return false;
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
         String path = id.getPath().toLowerCase(java.util.Locale.ROOT);
-        return path.contains("hivemind") || path.contains("hive_mind")
-                || path.contains("phroto") || (path.contains("proto") && path.contains("mind"))
-                || path.contains("reconstructed") && path.contains("mind");
+        return isSporeProtoHivemindType(entity)
+                || path.contains("phroto")
+                || path.contains("reconstructed") && path.contains("mind")
+                || isSporeHivetumorType(entity);
+    }
+
+    static boolean isSporeDomeBlock(BlockState state) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return id != null && SPORE_DOME_BLOCKS.contains(id.toString());
+    }
+
+    static boolean isSporeBrainRemnants(BlockState state) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return id != null && id.toString().equals(SPORE_BRAIN_REMNANTS);
+    }
+
+    static boolean isSporeReclamationTarget(BlockState state) {
+        if (isSporeDomeBlock(state) || isSporeBrainRemnants(state)) return true;
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return id != null && (id.toString().equals("spore:hive_spawn")
+                || id.toString().equals("spore:biomass_lump"));
     }
 
     static List<String> sporeThreatReport(ServerLevel level, BlockPos center, int radius) {
