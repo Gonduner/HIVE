@@ -148,14 +148,27 @@ public final class HiveMod {
                         .then(Commands.literal("crawler").executes(context -> {
                             var source = context.getSource();
                             ServerLevel level = source.getLevel();
-                            BlockPos origin = BlockPos.containing(source.getPosition());
-                            BlockPos spawnPos = origin.above();
+                            BlockPos spawnPos = BlockPos.containing(source.getPosition()).above();
                             HiveCrawlerEntity crawler = HiveEntities.HIVE_CRAWLER.get().create(level);
                             if (crawler == null || !level.getBlockState(spawnPos).isAir()) return 0;
                             crawler.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
                             boolean added = level.addFreshEntity(crawler);
                             if (added) {
                                 source.sendSuccess(() -> Component.literal("HIVE crawler spawned."), true);
+                                return 1;
+                            }
+                            return 0;
+                        }))
+                        .then(Commands.literal("brute").executes(context -> {
+                            var source = context.getSource();
+                            ServerLevel level = source.getLevel();
+                            BlockPos spawnPos = BlockPos.containing(source.getPosition()).above();
+                            HiveBruteEntity brute = HiveEntities.HIVE_BRUTE.get().create(level);
+                            if (brute == null || !level.getBlockState(spawnPos).isAir()) return 0;
+                            brute.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
+                            boolean added = level.addFreshEntity(brute);
+                            if (added) {
+                                source.sendSuccess(() -> Component.literal("HIVE Brute spawned."), true);
                                 return 1;
                             }
                             return 0;

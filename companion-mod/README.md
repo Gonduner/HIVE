@@ -39,6 +39,7 @@ The server config is generated at `<world>/serverconfig/hive-server.toml`. It co
     /hive owner set <player>
     /hive owner clear
     /hive spawn crawler
+    /hive spawn brute
     /hive territory status
     /hive territory list
     /hive infection list

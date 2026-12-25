@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["SRS", "RBR", "SRS"],
+  "key": {
+    "S": {"item": "minecraft:sculk"},
+    "R": {"item": "minecraft:rotten_flesh"},
+    "B": {"item": "minecraft:black_dye"}
+  },
+  "result": {"id": "hive:hive_biomass", "count": 4}
+}

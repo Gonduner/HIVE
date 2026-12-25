@@ -58,7 +58,7 @@ The two owner records are not automatically synchronized.
 
 ## Seed the first infection
 
-Use creative mode or server commands to place starting blocks:
+Use creative mode or server commands to place starting blocks. Survival players can craft their first Biomass from sculk, rotten flesh and black dye:
 
     /give @p hive:hive_biomass 64
     /give @p hive:hive_core 16
@@ -118,6 +118,7 @@ Use one Control Port in this release; multiple ports are not coordinated. The gr
     /hive owner set <player>
     /hive owner clear
     /hive spawn crawler
+    /hive spawn brute
     /hive infection list
     /hive spore audit
     /hive growth status

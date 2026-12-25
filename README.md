@@ -99,6 +99,7 @@ The NeoForge server config is generated in the world's `serverconfig` folder as 
     /hive owner set <player>
     /hive owner clear
     /hive spawn crawler
+    /hive spawn brute
     /hive infection list
     /hive spore audit
 
