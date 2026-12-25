@@ -120,7 +120,7 @@ Advanced Peripherals documents multidimensional detection as requiring playerDet
 
 ## 6A. GPS network for owner proximity protection
 
-The Worker uses CC:Tweaked GPS to compare its position with the protected owner's Player Detector coordinates. If the owner is online in the Worker's configured dimension, the Worker will not move or convert blocks within the 32-block exclusion radius. It also waits if the detector scan is stale or no GPS fix is available.
+The Worker uses CC:Tweaked GPS to compare its position with the protected owner's Player Detector coordinates. If the owner is online in the Worker's configured dimension, the Worker will not move or convert blocks within the 48-block exclusion radius. It also waits if the detector scan is stale or no GPS fix is available.
 
 Set up four GPS host computers in each dimension where Workers will operate:
 
@@ -153,9 +153,9 @@ In hive_config.lua, C.owner_safety.dimension must match the dimension in which t
 - Nether: minecraft:the_nether
 - End: minecraft:the_end
 
-The default exclusion radius is 32 blocks. Increase C.owner_safety.radius for a larger buffer. If the protected owner is online in a different dimension, Advanced Peripherals must be configured for multidimensional scanning so the Queen receives the correct dimension and position. The Worker only needs a GPS constellation for its own dimension.
+The default exclusion radius is 48 blocks. Increase C.owner_safety.radius for a larger buffer. If the protected owner is online in a different dimension, Advanced Peripherals must be configured for multidimensional scanning so the Queen receives the correct dimension and position. The Worker only needs a GPS constellation for its own dimension.
 
-**Fail-closed behaviour:** if the owner has not been registered, Player Detector reports an error, the scan is older than 10 seconds, the owner coordinates/dimension are missing, or GPS cannot locate the Worker while the owner is in the Worker's dimension, the Worker waits in place. This is intentional; do not disable owner safety on a multiplayer server just to make a Worker move.
+**Fail-closed behaviour:** if the owner has not been registered, Player Detector reports an error, the scan is older than 5 seconds, the owner coordinates/dimension are missing, or GPS cannot locate the Worker while the owner is in the Worker's dimension, the Worker waits in place. This is intentional; do not disable owner safety on a multiplayer server just to make a Worker move.
 
 ## 7. Queen operating commands
 
