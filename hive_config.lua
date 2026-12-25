@@ -1,11 +1,11 @@
 -- HIVE CONFIGURATION
--- Release 3.0.0: Ravager-inspired techno-organic colony.
+-- Release 3.1.0-rc1: Ravager-inspired techno-organic colony.
 -- Edit this file only for permanent hardware/palette settings.
 -- Owner UUID is registered from the Queen console and stored separately.
 
 local C = {}
 
-C.release = "3.0.0-rc3"
+C.release = "3.1.0-rc1"
 C.protocol = "HIVE_ORGANISM_V4"
 C.version = 4
 
@@ -208,6 +208,7 @@ C.floor_priority = C.infection.palette
 
 C.build_priority = {
     "hive:hive_core",
+    "hive:hive_carapace",
     "minecraft:black_concrete",
     "minecraft:polished_blackstone_bricks",
     "minecraft:blackstone",
