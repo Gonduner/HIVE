@@ -8,8 +8,6 @@ C.version = 2
 C.heartbeat_interval = 5
 C.offline_timeout = 20
 
--- The first drone becomes a Worker, the second a Builder, the third a Supplier.
--- Additional drones repeat this practical support pattern.
 C.role_sequence = {
     "WORKER",
     "BUILDER",
@@ -24,6 +22,9 @@ C.role_sequence = {
 C.worker = {
     width = 6,
     rows = 4,
+    max_width = 32,
+    max_rows = 32,
+    growth_step = 2,
     minimum_start_fuel = 80,
     reserve_fuel = 16,
     cycle_delay = 20,
@@ -72,7 +73,6 @@ C.purge_blocks = {
     ["spore:infested_stone_bricks"] = true
 }
 
--- Items from this list may be consumed as fuel. No other inventory item is used.
 C.fuel_items = {
     ["minecraft:coal"] = true,
     ["minecraft:charcoal"] = true,
@@ -80,15 +80,12 @@ C.fuel_items = {
     ["minecraft:blaze_rod"] = true
 }
 
--- Containers that are safe to interact with using turtle.suck/drop.
 C.container_blocks = {
     ["minecraft:chest"] = true,
     ["minecraft:trapped_chest"] = true,
     ["minecraft:barrel"] = true
 }
 
--- Ordered visual preference for HIVE structures.
--- Only these blocks may be used by the Builder.
 C.build_priority = {
     "minecraft:polished_blackstone_bricks",
     "minecraft:blackstone",
