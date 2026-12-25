@@ -1,6 +1,7 @@
 package com.gonduner.hive;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -11,6 +12,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -67,5 +70,31 @@ public final class HiveMod {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         CREATIVE_TABS.register(modEventBus);
+        NeoForge.EVENT_BUS.addListener(this::registerCommands);
+    }
+
+    private void registerCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("hive")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("growth")
+                        .then(Commands.literal("pause").executes(context -> {
+                            HiveGrowth.setGrowthEnabled(false);
+                            context.getSource().sendSuccess(
+                                    () -> Component.literal("HIVE natural growth PAUSED."), true);
+                            return 1;
+                        }))
+                        .then(Commands.literal("resume").executes(context -> {
+                            HiveGrowth.setGrowthEnabled(true);
+                            context.getSource().sendSuccess(
+                                    () -> Component.literal("HIVE natural growth RESUMED."), true);
+                            return 1;
+                        }))
+                        .then(Commands.literal("status").executes(context -> {
+                            boolean enabled = HiveGrowth.isGrowthEnabled();
+                            context.getSource().sendSuccess(
+                                    () -> Component.literal("HIVE natural growth: " +
+                                            (enabled ? "ACTIVE" : "PAUSED")), false);
+                            return enabled ? 1 : 0;
+                        }))));
     }
 }
