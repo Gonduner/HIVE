@@ -1,5 +1,7 @@
 -- HIVE WORKER
--- Faster expanding patrol with vegetation clearing and automatic inventory-aware docking.
+-- Release 3.0.0: patrol, convert enemy biomass into black HIVE matter, and recover to dock.
+-- BIOMASS mode only converts whitelisted infection blocks.
+-- WORLD mode additionally converts explicitly configured natural terrain.
 
 local C = require("hive_config")
 local H = require("hive_common")
@@ -18,26 +20,26 @@ if not H.openNetwork() then
 end
 
 local stats = H.loadTable("worker_stats.txt", {
-    purged = 0,
+    converted = 0,
     vegetationCleared = 0,
     width = C.worker.width,
     rows = C.worker.rows,
     cycles = 0
 })
 
-stats.purged = stats.purged or 0
+stats.converted = stats.converted or 0
 stats.vegetationCleared = stats.vegetationCleared or 0
 stats.width = math.max(C.worker.width, tonumber(stats.width) or C.worker.width)
 stats.rows = math.max(C.worker.rows, tonumber(stats.rows) or C.worker.rows)
 stats.cycles = stats.cycles or 0
 
 local path = {}
-local purgedThisRun = 0
+local convertedThisRun = 0
 local vegetationThisRun = 0
 local nextHeartbeat = 0
-local paused = false
 local stopRequested = false
 local currentTask = "STARTING"
+local cycleReason = "STARTING"
 
 local function showStatus(extra)
     term.setBackgroundColor(colors.black)
@@ -46,13 +48,15 @@ local function showStatus(extra)
     term.setCursorPos(1, 1)
 
     print("========== HIVE WORKER ==========")
+    print("Release: " .. C.release)
     print("ID: " .. tostring(os.getComputerID()))
     print("Queen: " .. tostring(queenId))
     print("Task: " .. currentTask)
+    print("Mode: " .. H.getMode())
     print("Sector: " .. tostring(stats.width) .. " x " .. tostring(stats.rows))
-    print("Purged this run: " .. tostring(purgedThisRun))
-    print("Total purged: " .. tostring(stats.purged))
-    print("Grass cleared total: " ..
+    print("Converted this run: " .. tostring(convertedThisRun))
+    print("Total converted: " .. tostring(stats.converted))
+    print("Vegetation cleared: " ..
         tostring(stats.vegetationCleared + vegetationThisRun))
     print("Fuel: " .. tostring(turtle.getFuelLevel()))
     print("Salvage slots: " .. tostring(H.countSalvageSlots()))
@@ -67,25 +71,34 @@ local function heartbeat(task)
     end
 end
 
-local function checkCommands()
-    local command = H.pollQueen(queenId)
-    if command == "STOP" then stopRequested = true end
-    if command == "PAUSE" then paused = true end
-    if command == "RESUME" then paused = false end
+local function processQueen()
+    local command = H.processMessages(queenId)
+
+    if command == "STOP" then
+        stopRequested = true
+        cycleReason = "QUEEN_EMERGENCY_STOP"
+    elseif command == "ROLE_CHANGED" then
+        stopRequested = true
+        cycleReason = "ROLE_CHANGED"
+    end
+
+    return command
 end
 
 local function service(task)
     heartbeat(task)
-    checkCommands()
+    processQueen()
 
-    while paused and not stopRequested do
-        heartbeat("PAUSED")
-        showStatus("Paused by Queen.")
-        checkCommands()
-        sleep(1)
+    if stopRequested then return false end
+
+    if not H.checkQueenLease() then
+        stopRequested = true
+        cycleReason = "QUEEN_HEARTBEAT_LOST"
+        H.report(queenId, "QUEEN_LINK_LOST", {})
+        return false
     end
 
-    return not stopRequested
+    return true
 end
 
 local function turnLeft()
@@ -98,23 +111,19 @@ local function turnRight()
     path[#path + 1] = "R"
 end
 
-local function purgeCurrentCell()
-    local floorOK, floorBlock = H.purgeCurrentFloor(queenId)
-    if not floorOK then return false, floorBlock end
-    if floorBlock then purgedThisRun = purgedThisRun + 1 end
+local function convertCurrentCell()
+    local ok, converted = H.convertCurrentCell(queenId)
+    if not ok then return false, converted end
 
-    local ceilingOK, ceilingBlock = H.purgeCurrentCeiling(queenId)
-    if not ceilingOK then return false, ceilingBlock end
-    if ceilingBlock then purgedThisRun = purgedThisRun + 1 end
-
+    convertedThisRun = convertedThisRun + (tonumber(converted) or 0)
     return true
 end
 
 local function moveForward(row, column, width, rows)
-    if not service("PATROL " .. tostring(row) .. "/" .. tostring(rows) ..
-        " CELL " .. tostring(column) .. "/" .. tostring(width)) then
-        return false, "STOPPED"
-    end
+    local task = "PATROL " .. tostring(row) .. "/" .. tostring(rows) ..
+        " CELL " .. tostring(column) .. "/" .. tostring(width)
+
+    if not service(task) then return false, cycleReason end
 
     if H.countSalvageSlots() >= C.worker.max_salvage_slots then
         return false, "INVENTORY_NEAR_FULL"
@@ -125,25 +134,24 @@ local function moveForward(row, column, width, rows)
         return false, "LOW_FUEL"
     end
 
-    local cellOK, cellReason = purgeCurrentCell()
+    local cellOK, cellReason = convertCurrentCell()
     if not cellOK then
-        H.report(queenId, "WORKER_BLOCKED", { block = cellReason })
+        H.report(queenId, "WORKER_BLOCKED", { block = cellReason, surface = "CURRENT_CELL" })
         return false, "BLOCKED: " .. tostring(cellReason)
     end
 
-    local clear, clearedBlock, clearedPlant = H.clearFront(queenId)
+    local clear, convertedBlock, clearedPlant = H.clearOrConvertFront(queenId)
+
     if not clear then
-        H.report(queenId, "WORKER_BLOCKED", { block = clearedBlock })
-        return false, "BLOCKED: " .. tostring(clearedBlock)
+        H.report(queenId, "WORKER_BLOCKED", {
+            block = convertedBlock,
+            surface = "FRONT"
+        })
+        return false, "BLOCKED: " .. tostring(convertedBlock)
     end
 
-    if clearedBlock then
-        purgedThisRun = purgedThisRun + 1
-    end
-
-    if clearedPlant then
-        vegetationThisRun = vegetationThisRun + 1
-    end
+    if convertedBlock then convertedThisRun = convertedThisRun + 1 end
+    if clearedPlant then vegetationThisRun = vegetationThisRun + 1 end
 
     local moved, reason = turtle.forward()
     if not moved then
@@ -188,18 +196,23 @@ end
 
 local function waitForFuel(target)
     while not stopRequested do
+        H.sendHeartbeat(queenId, role, "WAITING_FOR_FUEL")
+        processQueen()
+
+        if stopRequested then return false end
+
         H.refuelFromInventory(target)
         H.refuelFromRearChest(target)
 
         local fuel = turtle.getFuelLevel()
-        if fuel == "unlimited" or fuel >= target then
-            return true
-        end
+        if fuel == "unlimited" or fuel >= target then return true end
 
-        heartbeat("WAITING_FOR_FUEL")
-        H.report(queenId, "NEED_FUEL", { fuel = fuel, required = target })
-        showStatus("Waiting for fuel in the rear chest.")
-        checkCommands()
+        H.report(queenId, "NEED_FUEL", {
+            fuel = fuel,
+            required = target
+        })
+
+        showStatus("Waiting for fuel in the rear chest. Need " .. tostring(target))
         sleep(5)
     end
 
@@ -211,17 +224,11 @@ local function dockAndUnload()
     local deposited, outputStatus = H.depositToLeftChest()
 
     if outputStatus == "NO_OUTPUT_CHEST" then
-        H.report(queenId, "OUTPUT_CHEST_MISSING", {
-            itemsDeposited = deposited
-        })
+        H.report(queenId, "OUTPUT_CHEST_MISSING", { itemsDeposited = deposited })
     elseif outputStatus == "CHEST_FULL_OR_ITEMS_REMAIN" then
-        H.report(queenId, "OUTPUT_CHEST_FULL", {
-            itemsDeposited = deposited
-        })
+        H.report(queenId, "OUTPUT_CHEST_FULL", { itemsDeposited = deposited })
     else
-        H.report(queenId, "OUTPUT_UNLOADED", {
-            itemsDeposited = deposited
-        })
+        H.report(queenId, "OUTPUT_UNLOADED", { itemsDeposited = deposited })
     end
 
     H.refuelFromRearChest(C.worker.minimum_start_fuel)
@@ -231,20 +238,21 @@ end
 
 local function sweepSector(width, rows)
     path = {}
-    purgedThisRun = 0
+    convertedThisRun = 0
     vegetationThisRun = 0
+    cycleReason = "SECTOR_COMPLETE"
+
     local completed = true
-    local reason = "SECTOR_COMPLETE"
 
     heartbeat("EXPANDING_" .. tostring(width) .. "x" .. tostring(rows))
     showStatus("Starting new patrol sector.")
 
     for row = 1, rows do
         for column = 1, width - 1 do
-            local ok, why = moveForward(row, column, width, rows)
+            local ok, reason = moveForward(row, column, width, rows)
             if not ok then
                 completed = false
-                reason = why
+                cycleReason = reason
                 break
             end
         end
@@ -252,32 +260,25 @@ local function sweepSector(width, rows)
         if not completed then break end
 
         if row < rows then
-            if row % 2 == 1 then
-                turnRight()
-            else
-                turnLeft()
-            end
+            if row % 2 == 1 then turnRight() else turnLeft() end
 
-            local ok, why = moveForward(row + 1, 0, width, rows)
+            local ok, reason = moveForward(row + 1, 0, width, rows)
             if not ok then
                 completed = false
-                reason = why
+                cycleReason = reason
                 break
             end
 
-            if row % 2 == 1 then
-                turnRight()
-            else
-                turnLeft()
-            end
+            if row % 2 == 1 then turnRight() else turnLeft() end
         end
     end
 
+    -- Convert the last tile in the rectangle before returning.
     if completed then
-        local cellOK, cellReason = purgeCurrentCell()
+        local cellOK, cellReason = convertCurrentCell()
         if not cellOK then
             completed = false
-            reason = "BLOCKED: " .. tostring(cellReason)
+            cycleReason = "BLOCKED: " .. tostring(cellReason)
         end
     end
 
@@ -287,16 +288,16 @@ local function sweepSector(width, rows)
         dockAndUnload()
     else
         H.report(queenId, "WORKER_STRANDED", {})
-        showStatus("EMERGENCY: unable to return to base.")
+        showStatus("EMERGENCY: cannot return. Turtle halted.")
         stopRequested = true
     end
 
-    stats.purged = stats.purged + purgedThisRun
+    stats.converted = stats.converted + convertedThisRun
     stats.vegetationCleared = stats.vegetationCleared + vegetationThisRun
     stats.cycles = stats.cycles + 1
 
-    -- Expand after a complete sweep, or after an early inventory return.
-    if returned and (completed or reason == "INVENTORY_NEAR_FULL") then
+    -- Grow only after a completed or inventory-limited route.
+    if returned and (completed or cycleReason == "INVENTORY_NEAR_FULL") then
         stats.width = math.min(C.worker.max_width, width + C.worker.growth_step)
         stats.rows = math.min(C.worker.max_rows, rows + C.worker.growth_step)
     end
@@ -304,30 +305,38 @@ local function sweepSector(width, rows)
     H.saveTable("worker_stats.txt", stats)
 
     H.report(queenId, "WORKER_CYCLE", {
-        purgedThisRun = purgedThisRun,
+        convertedThisRun = convertedThisRun,
         vegetationCleared = vegetationThisRun,
-        totalPurged = stats.purged,
+        totalConverted = stats.converted,
         width = width,
         rows = rows,
         nextWidth = stats.width,
         nextRows = stats.rows,
         completed = completed,
-        reason = reason,
-        returned = returned
+        reason = cycleReason,
+        returned = returned,
+        mode = H.getMode()
     })
 
-    showStatus("Cycle ended: " .. tostring(reason))
+    showStatus("Cycle ended: " .. tostring(cycleReason))
     return returned
 end
 
 term.clear()
 term.setCursorPos(1, 1)
-print("HIVE WORKER ONLINE")
-print("Vegetation clearing enabled for approved low plants.")
-print("Spore/sculk biomass purge enabled.")
+print("HIVE WORKER 3.0 ONLINE")
+print("Converts biomass into black HIVE blocks.")
+print("WORLD mode also converts configured natural terrain.")
+print("Low approved vegetation is cleared as an obstacle.")
 print("Output chest: directly LEFT at the starting dock.")
 print("Fuel chest: directly BEHIND the starting dock.")
+print("Carry a stack of black concrete / blackstone for conversion.")
 sleep(2)
+
+-- Initial heartbeat establishes the Queen lease before any block is changed.
+H.sendHeartbeat(queenId, role, "BOOT")
+sleep(0.2)
+H.processMessages(queenId)
 
 while not stopRequested do
     local width = stats.width
@@ -341,10 +350,15 @@ while not stopRequested do
     if not stopRequested then
         heartbeat("DOCKED / WAITING")
         showStatus("Waiting " .. tostring(C.worker.cycle_delay) ..
-            "s before next sweep.")
-        sleep(C.worker.cycle_delay)
+            " seconds before next sector.")
+        local remaining = C.worker.cycle_delay
+        while remaining > 0 and not stopRequested do
+            processQueen()
+            sleep(1)
+            remaining = remaining - 1
+        end
     end
 end
 
-H.report(queenId, "GOODBYE", {})
-print("HIVE WORKER STOPPED.")
+H.report(queenId, "GOODBYE", { reason = cycleReason })
+print("HIVE WORKER STOPPED: " .. tostring(cycleReason))
