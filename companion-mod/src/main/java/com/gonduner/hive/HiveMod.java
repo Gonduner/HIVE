@@ -40,6 +40,15 @@ public final class HiveMod {
                     .randomTicks()
     );
 
+    public static final DeferredBlock<Block> HIVE_CONTROL_PORT = BLOCKS.registerBlock(
+            "hive_control_port",
+            HiveControlPortBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(4.0F, 10.0F)
+                    .sound(SoundType.METAL)
+    );
+
     public static final DeferredBlock<Block> HIVE_CORE = BLOCKS.registerBlock(
             "hive_core",
             HiveCoreBlock::new,
@@ -55,6 +64,8 @@ public final class HiveMod {
             ITEMS.registerSimpleBlockItem("hive_biomass", HIVE_BIOMASS);
     public static final DeferredItem<BlockItem> HIVE_CORE_ITEM =
             ITEMS.registerSimpleBlockItem("hive_core", HIVE_CORE);
+    public static final DeferredItem<BlockItem> HIVE_CONTROL_PORT_ITEM =
+            ITEMS.registerSimpleBlockItem("hive_control_port", HIVE_CONTROL_PORT);
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<CreativeModeTab, CreativeModeTab> HIVE_TAB =
             CREATIVE_TABS.register("hive", () -> CreativeModeTab.builder()
@@ -63,6 +74,7 @@ public final class HiveMod {
                     .displayItems((parameters, output) -> {
                         output.accept(HIVE_BIOMASS_ITEM.get());
                         output.accept(HIVE_CORE_ITEM.get());
+                        output.accept(HIVE_CONTROL_PORT_ITEM.get());
                     })
                     .build());
 
