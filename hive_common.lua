@@ -41,6 +41,7 @@ end
 function H.verifyMessage(message, expectedSender)
     if type(message) ~= "table" or not H.networkKey then return false end
     if message.senderId ~= expectedSender then return false end
+    if type(message.sequence) ~= "number" then return false end
     if type(message.issuedAt) ~= "number" or type(message.auth) ~= "string" then return false end
 
     local now = os.epoch and os.epoch("utc") or (os.time() * 1000)
@@ -290,6 +291,10 @@ function H.processMessages(queenId)
             if message.type == "ACK" then
                 H.lastQueenAck = os.clock()
                 if message.mode then H.setMode(message.mode) end
+                if message.emergencyStop == true then
+                    H.emergency = true
+                    result = "STOP"
+                end
 
             elseif message.type == "HIVE_STOP" then
                 H.emergency = true
