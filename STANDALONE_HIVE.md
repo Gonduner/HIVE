@@ -24,9 +24,12 @@ It is deliberately not a force-loaded instant world takeover. Infection progress
 
 ## Build and download
 
+- **Direct JAR:** [downloads/HIVE-Standalone-NeoForge-1.21.1.jar](downloads/HIVE-Standalone-NeoForge-1.21.1.jar)
 - Workflow: https://github.com/Gonduner/HIVE/actions/workflows/standalone-hive.yml
-- Artifacts: open the newest successful run and download HIVE-Standalone-NeoForge-1.21.1.
+- Each successful build also uploads a temporary Actions artifact.
 - Build locally: gradle --no-daemon -p standalone-mod clean build.
+
+The workflow copies the freshly built JAR into downloads/ on this branch after compilation succeeds, so the repository download always corresponds to the latest successful branch build.
 
 The standalone and previous companion JAR both use mod id hive. Install one or the other, never both.
 
