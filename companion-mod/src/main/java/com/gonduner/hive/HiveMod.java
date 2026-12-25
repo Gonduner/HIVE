@@ -90,7 +90,7 @@ public final class HiveMod {
                     }).build());
 
     public HiveMod(IEventBus modEventBus) {
-        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, HiveConfig.SPEC);
+        ModLoadingContext.get().getActiveContainer().registerConfig(ModConfig.Type.SERVER, HiveConfig.SPEC);
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         CREATIVE_TABS.register(modEventBus);
