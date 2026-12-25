@@ -47,6 +47,8 @@ local function placeDirection(turns)
 end
 
 local function buildNode()
+    if not safeToBuild() then return false, "QUEEN_STOPPED" end
+
     local fuel = turtle.getFuelLevel()
     if fuel ~= "unlimited" and fuel < 5 then
         H.report(queenId, "BUILDER_NEEDS_FUEL", { fuel = fuel, required = 5 })
@@ -122,6 +124,14 @@ local function buildNode()
         return false, "Roof placement failed: " .. tostring(roofReason)
     end
 
+    if not safeToBuild() then
+        H.report(queenId, "BUILD_PAUSED", {
+            structure = "HIVE_BLACK_RELAY_NODE",
+            reason = "QUEEN_STOPPED_AFTER_ROOF"
+        })
+        return false, "Roof placed; builder paused by Queen before exiting."
+    end
+
     local exited, exitReason = turtle.forward()
     if not exited then
         H.report(queenId, "BUILDER_EXIT_BLOCKED", { reason = tostring(exitReason) })
@@ -142,11 +152,13 @@ print("HIVE BUILDER 3.0 ONLINE")
 print("Style: black industrial / techno-organic")
 print("Requires 7 approved dark blocks and an open build site.")
 
-local ok, result = buildNode()
+local built, result = buildNode()
 print(result)
 
+local retryCountdown = C.builder.retry_interval
+
 while true do
-    heartbeat(ok and "RELAY_NODE_COMPLETE / STANDBY" or "WAITING_FOR_BUILD_SITE_OR_BLOCKS")
+    heartbeat(built and "RELAY_NODE_COMPLETE / STANDBY" or "WAITING_FOR_BUILD_SITE_OR_BLOCKS")
 
     local command = H.processMessages(queenId)
     if command == "STOP" then
@@ -165,4 +177,13 @@ while true do
     end
 
     sleep(1)
+
+    if not built then
+        retryCountdown = retryCountdown - 1
+        if retryCountdown <= 0 then
+            built, result = buildNode()
+            print(result)
+            retryCountdown = C.builder.retry_interval
+        end
+    end
 end
