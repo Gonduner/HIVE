@@ -43,13 +43,17 @@ public class HiveCrawlerEntity extends Monster {
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.78D));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        // Rival infection organisms get first target priority, ahead of ordinary monsters.
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(
+                this, Mob.class, 10, true, false, HiveGrowth::isSporeMob));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(
                 this, Player.class, 10, true, false,
                 player -> HiveWorldState.isHostilePlayer(player)));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(
                 this, Mob.class, 10, true, false,
                 mob -> mob != this && !(mob instanceof HiveCrawlerEntity)
-                        && mob.getType().getCategory() == MobCategory.MONSTER));
+                        && mob.getType().getCategory() == MobCategory.MONSTER
+                        && !HiveGrowth.isSporeMob(mob)));
     }
 
     @Override
