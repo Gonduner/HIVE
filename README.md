@@ -22,7 +22,8 @@ The same JAR is also attached as a build artifact to each successful workflow ru
 - Most seeds are HIVE Biomass; approximately one in twelve is a stronger HIVE Core.
 - Biomass spreads across eligible natural terrain; Cores adapt their output to the target: Blight against configured Spore blocks, Vein against common stone, and Biomass across other eligible ground.
 - Vein converts a curated list of common stone blocks only; ores, containers, machines, fluids and block entities are excluded.
-- Cores can grow Brood Nests. Nests expand an eight-sided carapace perimeter, grow cable tendrils and produce Crawlers and rare Brutes.
+- Cores can grow Brood Nests. Nests expand an eight-sided carapace perimeter, grow cable tendrils and produce Crawlers, anti-Spore Reapers and rare Brutes.
+- HIVE organisms prioritise hostile mobs registered in the Spore entity namespace. Reapers are faster colony hunters; Blight damages nearby Spore monsters and spreads through configured Spore biomass.
 - The world stores the protected owner UUID, pause state, already-seeded chunks and infected-growth chunk coordinates.
 
 This is a gradual infection prototype, not an instant world takeover. It only acts in loaded chunks; it never force-loads chunks. It does not seed within 24 blocks of any online player by default.
@@ -56,6 +57,7 @@ Use a copied or disposable world for the first test.
     /hive owner clear
     /hive spawn crawler
     /hive spawn brute
+    /hive spawn reaper
     /hive infection status
     /hive territory status
     /hive territory list
@@ -69,13 +71,13 @@ After the first server start, edit:
 
     <world>/serverconfig/hive-server.toml
 
-The config controls automatic seeding, seeding interval and distance, number of seeds per pass, chance of a Core seed, player safety radius, spread rates, Nest production, Brute rarity and territory tracking limits.
+The config controls automatic seeding, seeding interval and distance, number of seeds per pass, chance of a Core seed, player safety radius, spread rates, Nest production, Reaper/Brute rarity and territory tracking limits.
 
 See [STANDALONE_HIVE.md](STANDALONE_HIVE.md) and [standalone-mod/README.md](standalone-mod/README.md) for the full explanation and test checklist.
 
 ## Development status
 
-The standalone JAR compiles successfully through the branch's GitHub Actions workflow and is stored in downloads/. The packaged JAR includes its NeoForge mod metadata. The code includes adaptive Biomass, Blight and Vein infection strains, native Crawlers and Brutes, expanding Nest structures, Ichor crafting, persistent territory tracking, configurable autonomous seeding and an emergency pause.
+The standalone JAR compiles successfully through the branch's GitHub Actions workflow and is stored in downloads/. The packaged JAR includes its NeoForge mod metadata. The code includes adaptive Biomass, Blight and Vein infection strains, native Crawlers, anti-Spore Reapers and Brutes, Spore-priority targeting, Blight countermeasures, expanding Nest structures, Ichor crafting, persistent territory tracking, configurable autonomous seeding and an emergency pause.
 
 Still future work: polished Blockbench models and animations, more creature types, mining/resource processing, large procedural industrial structures, broader Spore entity integration, and full in-game multiplayer/performance testing. The current natural seeder and random-tick growth need testing in your exact modpack before an unattended survival deployment.
 
