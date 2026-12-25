@@ -16,6 +16,7 @@ This is a **release candidate**, not a certified production build. CI parses all
 - In BIOMASS mode the Worker replaces whitelisted Spore/mycelium/sculk blocks with HIVE Biomass carried in its inventory.
 - In WORLD mode it additionally replaces a short, explicit list of natural terrain blocks.
 - The optional NeoForge companion mod adds real HIVE Biomass and HIVE Core blocks. Biomass spreads slowly; a Core spreads faster and can convert up to two adjacent targets during a successful growth tick.
+- HIVE Biomass and Cores project a corruption field against nearby hostile monsters: ordinary biomass deals minor magic damage and Wither; Cores have a stronger, wider field. Player entities are excluded from this effect.
 - OVERDRIVE mode converts all six faces around a patrol cell, also replaces configured natural terrain, uses shorter cycle pauses and expands the Worker sector limit from 4 to 8.
 - The optional RAID protocol automatically switches the colony into OVERDRIVE when the Player Detector confirms a non-owner player, then restores the previous infection mode after the threat clears.
 - Low, whitelisted vegetation (including Regions Unexplored sandy_grass) can be cleared as a movement obstruction.
@@ -31,7 +32,7 @@ This is a **release candidate**, not a certified production build. CI parses all
 
 This is not yet a completely self-sustaining or fully autonomous infection.
 
-- **No physical PvP attacks are enabled.** The Soldier is a detection/alert sentinel only. CC:Tweaked's turtle.attack() attacks an entity in front of the turtle but does not let Lua select an entity by UUID. HIVE therefore does not issue blind attacks that could hit the protected owner or another nearby entity.
+- **No physical PvP attacks are enabled.** The Soldier is a detection/alert sentinel only. CC:Tweaked's turtle.attack() attacks an entity in front of the turtle but does not let Lua select an entity by UUID. HIVE therefore does not issue blind attacks that could hit the protected owner or another nearby entity. The companion block aura targets Minecraft hostile Monster entities only; it does not target player entities.
 - The companion block spreads only inside loaded chunks and only into a strict allowlist of natural terrain and Spore biomass. It never replaces containers, block entities, ores, machines or unknown blocks.
 - Natural spread pauses within 24 blocks of every player, not only the owner. This is a conservative buffer, not a guarantee against lag or a player walking into an already infected area.
 - Place the HIVE Emergency Control Port under the Queen computer and connect its redstone output (default bottom side) to make the Queen's shutdown/resume commands pause and resume natural block growth.
