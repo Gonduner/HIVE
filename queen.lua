@@ -649,10 +649,14 @@ local function processCommand(line)
     elseif command == "raid" then
         local action = string.lower(args[2] or "")
         if action == "arm" then
+            if not state.owner.uuid then
+                printError("Register the protected owner first with: owner <online-player-name>")
+                return
+            end
             Raid.arm(state)
             state.lastEvent = "RAID_PROTOCOL_ARMED"
             saveState()
-            print("RAID protocol ARMED. Detected non-owner players will trigger OVERDRIVE.")
+            print("RAID protocol ARMED. Detected non-owner UUIDs will trigger OVERDRIVE.")
             print("Owner UUID protection and Worker proximity exclusion remain active.")
         elseif action == "disarm" then
             local modeChanged = Raid.disarm(state, C.infection.default_mode)
