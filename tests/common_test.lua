@@ -71,7 +71,32 @@ expect("Spore Organite is recognised as biomass", H.isInfectionTarget("spore:org
 expect("Decayed Spore foliage is recognised", H.isInfectionTarget("spore:rotten_grass", "BIOMASS"))
 expect("Natural dirt is not converted in BIOMASS mode", not H.isInfectionTarget("minecraft:dirt", "BIOMASS"))
 expect("Natural dirt is converted in WORLD mode", H.isInfectionTarget("minecraft:dirt", "WORLD"))
+expect("Natural dirt is converted in OVERDRIVE mode", H.isInfectionTarget("minecraft:dirt", "OVERDRIVE"))
+expect("Overdrive still converts Spore biomass", H.isInfectionTarget("spore:organite", "OVERDRIVE"))
+expect("Overdrive does not convert stone", not H.isInfectionTarget("minecraft:stone", "OVERDRIVE"))
 expect("OFF disables all infection conversions", not H.isInfectionTarget("spore:organite", "OFF"))
 expect("Blackstone is an approved HIVE block", H.isHiveBlock("minecraft:blackstone"))
+
+local oldGps = gps
+gps = { locate = function() return 0, 64, 0 end }
+H.ownerState.configured = false
+expect("Owner protection fails closed before registration", not H.ownerClearance())
+H.ownerState.configured = true
+H.ownerState.scanOk = true
+H.ownerState.online = true
+H.ownerState.lastScan = os.clock()
+H.ownerState.position = { x=10, y=64, z=0, dimension="minecraft:overworld" }
+expect("Owner inside exclusion radius is protected", not H.ownerClearance())
+gps.locate = function() return 100, 64, 0 end
+expect("Owner outside exclusion radius permits operation", H.ownerClearance())
+H.ownerState.position = nil
+expect("Unknown owner position fails closed", not H.ownerClearance())
+H.ownerState.online = false
+expect("Fresh scan with owner offline permits operation", H.ownerClearance())
+H.ownerState.online = true
+H.ownerState.position = { x=10, y=64, z=0, dimension="minecraft:overworld" }
+H.ownerState.lastScan = os.clock() - 100
+expect("Stale player scan fails closed", not H.ownerClearance())
+gps = oldGps
 
 print("All HIVE shared-library tests passed.")
