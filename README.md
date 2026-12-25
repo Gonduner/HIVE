@@ -83,6 +83,28 @@ The owner whitelist protects the player from HIVE classification/response. Since
 
 For detection across dimensions, Advanced Peripherals requires its multidimensional player-detection configuration to be enabled and its maximum range set appropriately. Verify the setting in your installed Advanced Peripherals server config; do not assume the Queen can see every dimension by default.
 
+
+
+## Owner proximity exclusion (Worker safety)
+
+The protected player UUID is not just a hostile-classification exception. When the owner is online, every Worker also checks a configurable personal-space radius before block conversion, forward movement and return-path movement.
+
+Default settings in hive_config.lua:
+
+- Dimension: minecraft:overworld
+- Radius: 32 blocks
+- Maximum Player Detector scan age: 10 seconds
+
+The Worker requires:
+1. An owner UUID registered on the Queen.
+2. A successful, recent Player Detector scan.
+3. The owner's position and dimension from Advanced Peripherals.
+4. A valid CC:Tweaked GPS fix for the Worker if the owner is online in the Worker dimension.
+
+If any required information is missing or stale, the Worker waits without moving or converting. This is deliberately fail-closed. It may make Workers wait until the owner is registered and GPS is working.
+
+This reduces accidental conversion near the owner but is not a mathematical guarantee: player positions update on a scan interval, and server lag or detector range/configuration can delay information. Keep the 32-block radius (or increase it) and complete the owner-safety tests before multiplayer use. Physical PvP attacks remain disabled.
+
 ## Queen command console
 
 Run help on the Queen to list commands.
