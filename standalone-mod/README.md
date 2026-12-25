@@ -74,8 +74,9 @@ The block infection itself has a separate player buffer and does not place or sp
     /hive spawn brute
     /hive spawn siegebreaker
     /hive spore audit
+    /hive spore scan
 
-Commands require operator permission level 2.
+`/hive spore scan` checks loaded living Spore Mob entities within 96 blocks of the command source, reports whether any are recognised as Proto/Reconstructed Mind command nodes and lists the registered entity IDs found. It does not inspect dormant blocks or unloaded chunks. Commands require operator permission level 2.
 
 ## Server configuration
 
@@ -99,6 +100,10 @@ After first launch, edit:
 | siegebreakerChance | 12 | One Siege Breaker per twelve successful Nest spawn rolls. |
 
 Smaller spread/siege chance denominators mean faster activity. Actual rate depends on random tick speed and loaded chunks. Increasing sample counts, siege radius or the number of simultaneous Cores can affect server performance; use moderate settings.
+
+## Reactive assault behaviour
+
+HIVE organisms periodically search within their follow range for Proto/Reconstructed Mind-like entities and switch to those command nodes over ordinary targets. Brood Nests inspect a 48-block threat area; nearby Spore forces make them spawn brood more frequently, and a nearby command node increases the relative chance of spawning a Siege Breaker. Reapers and Siege Breakers have wider deployment restrictions so they can leave the immediate Nest area to attack.
 
 ## Spore compatibility and limitations
 

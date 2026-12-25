@@ -2,7 +2,7 @@
 
 Branch: `standalone-hive`  
 Module: `standalone-mod/`  
-Version: `0.2.0-rc1`  
+Version: `0.3.0-rc1`  
 Target: Minecraft 1.21.1, Java 21, NeoForge 21.1.268+  
 Mod ID: `hive`
 
@@ -15,6 +15,7 @@ The server periodically searches selected terrain around active players, only in
 Cores spread Blight into eligible Spore biomass and now perform bounded random-sample siege scans around themselves. They can assimilate eligible Spore blocks within their configurable radius, while skipping block entities, unloaded chunks and the player safety buffer. Brood Nests grow black carapace and cable tendrils, then produce Crawlers, Reapers, Brutes and rare Siege Breakers.
 
 Combat target order:
+1. Each HIVE organism periodically scans within its follow range for Proto/Reconstructed Mind-like command nodes and can switch away from ordinary targets to pursue them.
 1. Living Spore-namespace entities whose registry paths resemble Hiveminds/Proto Minds.
 2. Other living entities registered under the `spore` namespace.
 3. Registered hostile players other than the protected owner.
@@ -30,7 +31,7 @@ It is intentionally gradual. HIVE never force-loads chunks and does not seed or 
 
 ## Spore compatibility limits
 
-Block compatibility is a curated allowlist plus conservative path-name matching for Spore biomass-like blocks. Hivemind/Proto Mind and Calamity-named blocks are excluded from automatic block conversion; their living Mob entities are prioritised for combat instead. A target entity must be a living Mob in the `spore` namespace for the current targeting implementation to acquire it. Run `/hive spore audit` to check the explicit block IDs against the installed registry; this is not a complete entity/structure audit.
+Block compatibility is a curated allowlist plus conservative path-name matching for Spore biomass-like blocks. Hivemind/Proto Mind and Calamity-named blocks are excluded from automatic block conversion; their living Mob entities are prioritised for combat instead. A target entity must be a living Mob in the `spore` namespace for the current targeting implementation to acquire it. Run `/hive spore scan` near the colony to list the loaded Spore entity registry IDs and check whether HIVE recognises any command nodes. Run `/hive spore audit` to check the explicit block IDs against the installed registry; this is not a complete entity/structure audit.
 
 The Siege Breaker currently uses the shared prototype creature model at a larger scale. Actual Phroto Mind weak-point logic, guaranteed boss shutdown, structure-level destruction, strategic scouting/path planning and fully tested Spore 2.2.0j integration remain future work.
 

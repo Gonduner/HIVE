@@ -2,7 +2,7 @@
 
 **Standalone development branch:** `standalone-hive`  
 **Module:** `standalone-mod/`  
-**Version:** 0.2.0-rc1  
+**Version:** 0.3.0-rc1  
 **Target:** Minecraft 1.21.1 · Java 21 · NeoForge 21.1.268+
 
 This branch is the standalone Minecraft-mod direction for HIVE. It does not require CC:Tweaked, ComputerCraft turtles, Advanced Peripherals or a Queen computer. The NeoForge server runs the autonomous infection, propagation, brood structures and native HIVE creatures.
@@ -24,6 +24,8 @@ HIVE is designed as a dark techno-organic machine infection: black biomass, heav
 - Cores can grow Brood Nests. Nests produce Crawlers, fast Reapers, Brutes and rare Siege Breakers.
 - HIVE organisms prioritise living Spore command-node entities with Hivemind/Proto Mind-like IDs, then other Spore-namespace mobs, then ordinary threats.
 - Siege Breakers are heavy armoured units with a periodic shockwave that damages only Spore-namespace mobs.
+- HIVE organisms periodically reacquire Proto/Reconstructed Mind-like Spore entities inside their follow range, and nearby Nests increase brood production when Spore forces are detected.
+- `/hive spore scan` lists loaded Spore Mob registry IDs and reports how many match HIVE's command-node detector within 96 blocks.
 - HIVE avoids block conversion and new growth inside the configured safety radius around all online players. It never force-loads chunks and skips block entities.
 
 This is a gradual autonomous infection, not an instant world takeover. It now has an initial siege foothold mechanic, but it does not yet understand every Spore structure or guarantee victory over a fully mature colony.
@@ -42,6 +44,7 @@ This is a gradual autonomous infection, not an instant world takeover. It now ha
        /hive infection status
        /hive territory status
        /hive spore audit
+    /hive spore scan
 
 Until an owner UUID is registered, HIVE creatures do not target players. After registration, they may target other players but exclude the owner.
 
