@@ -12,6 +12,8 @@ public final class HiveBlightBlock extends Block {
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         HiveGrowth.pulseHostiles(level, pos, 1.5F, 3, 60);
+        // Blight is a dedicated anti-Spore front: it damages only Spore-namespace monsters.
+        HiveGrowth.pulseSporeHostiles(level, pos, 2.0F, 5, 100);
         HiveGrowth.spread(level, pos, random, HiveConfig.BLIGHT_SPREAD_CHANCE.get(),
                 2, HiveMod.HIVE_BLIGHT.get(), true);
     }
