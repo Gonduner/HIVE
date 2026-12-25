@@ -1,4 +1,4 @@
-# HIVE 3.0.0-rc1 – Server deployment
+# HIVE 3.0.0-rc2 – Server deployment
 
 This document is for deploying HIVE into the Minecraft 1.21.1 NeoForge/CC:Tweaked instance. Use a world backup and a disposable test area first.
 
@@ -57,7 +57,7 @@ The Worker fuel chest is separate; position it at the Worker's docking station a
 
 ### Builder
 
-Place Builder at a clear, flat construction site with room at the front, back, left, right and above. Put at least seven blocks from the approved dark build palette in its inventory.
+Place Builder at a clear, flat construction site with room at the front, back, left, right and above. Put at least seven blocks from the approved dark build palette in its inventory. It also requires a registered protected owner and a fresh Player Detector scan; it holds if proximity cannot be verified.
 
 ### Soldier
 
@@ -172,6 +172,7 @@ The default exclusion radius is 48 blocks. Increase C.owner_safety.radius for a 
     role <computer_id> BUILDER
     role <computer_id> SUPPLIER
     role <computer_id> SOLDIER
+    recover <computer_id>
     shutdown
     resume
 
@@ -187,7 +188,7 @@ A Worker needs:
 - A directly adjacent output chest on the left.
 - A directly adjacent fuel chest behind.
 
-The sector patrol starts at 6x4 positions. It uses a persistent spiral sector index and a bounded local radius. This is local relative navigation, not GPS. It requires a clear/known route; unknown solid obstacles are not dug.
+The sector patrol starts at 6x4 positions. It uses a persistent spiral sector index and a bounded local radius. This is local relative navigation, not GPS. Before recovery, verify the Worker remains exactly where it stopped; then use recover <computer_id> at the Queen to authorize retracing its saved route. Never authorize recovery if the turtle was manually moved. It requires a clear/known route; unknown solid obstacles are not dug.
 
 ## 9. Backups and recovery
 
