@@ -101,6 +101,11 @@ while true do
         if message.type == "ACK" then
             lastQueenAck = os.clock()
             if message.mode then H.setMode(message.mode) end
+            if message.emergencyStop == true then
+                show("EMERGENCY STOP LATCHED - SAFE HOLD", {})
+                stopForQueen("EMERGENCY_SHUTDOWN_ACK")
+                return
+            end
 
         elseif message.type == "PLAYER_STATE" then
             lastQueenAck = os.clock()
