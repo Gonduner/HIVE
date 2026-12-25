@@ -224,6 +224,20 @@ local function playerScan()
     local ok, players = pcall(detector.getOnlinePlayers)
     if not ok or type(players) ~= "table" then
         state.playerScanStatus = "DETECTOR_ERROR"
+        state.onlinePlayers = {}
+        state.hostilePlayers = {}
+
+        broadcast({
+            type = "PLAYER_STATE",
+            version = C.version,
+            scanOk = false,
+            scanError = "DETECTOR_ERROR",
+            ownerConfigured = state.owner.uuid ~= nil,
+            ownerOnline = false,
+            hostilePlayers = {}
+        })
+
+        saveState()
         return
     end
 
