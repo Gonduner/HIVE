@@ -118,6 +118,45 @@ If the Player Detector is not found, doctor warns and the Queen reports NO_PLAYE
 
 Advanced Peripherals documents multidimensional detection as requiring playerDetMultiDimensional=true and playerDetMaxRange=-1. Verify those exact settings in the config for the installed 0.8.2a build if the Queen must see players outside the detector's local range/dimension.
 
+## 6A. GPS network for owner proximity protection
+
+The Worker uses CC:Tweaked GPS to compare its position with the protected owner's Player Detector coordinates. If the owner is online in the Worker's configured dimension, the Worker will not move or convert blocks within the 32-block exclusion radius. It also waits if the detector scan is stale or no GPS fix is available.
+
+Set up four GPS host computers in each dimension where Workers will operate:
+
+1. Place four CC:Tweaked computers, each with a modem (wireless or compatible wired network).
+2. Keep the four host computers and the Queen/Worker area loaded while HIVE is operating.
+3. Put the GPS hosts in a three-dimensional constellation. Do not place all four in the same flat plane. Use a spread-out tetrahedron around/above the colony, within modem communication range.
+4. Read the Minecraft block coordinates of each GPS computer.
+5. On each host computer, run the matching command with that computer's own coordinates:
+
+       gps host X Y Z
+
+   Example only (replace these with each GPS computer's real block coordinates):
+
+       gps host 100 80 100
+
+6. Leave each GPS host running. A host computer is occupied by its GPS service while it is running.
+7. At the Worker, run:
+
+       gps locate 2 false
+
+   It should return three coordinates. If it returns nil or times out, check modem range, host geometry, dimension and chunk loading.
+
+Use the CC:Tweaked GPS guide for the placement diagram and troubleshooting. The GPS constellation must be in the same dimension as the Worker because GPS coordinates are dimension-local.
+
+### Configure the Worker's dimension and radius
+
+In hive_config.lua, C.owner_safety.dimension must match the dimension in which that Worker operates:
+
+- Overworld: minecraft:overworld
+- Nether: minecraft:the_nether
+- End: minecraft:the_end
+
+The default exclusion radius is 32 blocks. Increase C.owner_safety.radius for a larger buffer. If the protected owner is online in a different dimension, Advanced Peripherals must be configured for multidimensional scanning so the Queen receives the correct dimension and position. The Worker only needs a GPS constellation for its own dimension.
+
+**Fail-closed behaviour:** if the owner has not been registered, Player Detector reports an error, the scan is older than 10 seconds, the owner coordinates/dimension are missing, or GPS cannot locate the Worker while the owner is in the Worker's dimension, the Worker waits in place. This is intentional; do not disable owner safety on a multiplayer server just to make a Worker move.
+
 ## 7. Queen operating commands
 
     help
