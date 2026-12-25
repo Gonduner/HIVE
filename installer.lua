@@ -87,6 +87,78 @@ end
 
 print("-----------------------------------------")
 
+local function readLocalKey()
+    if not fs.exists("hive_secret.txt") then return nil end
+    local handle = fs.open("hive_secret.txt", "r")
+    if not handle then return nil end
+    local key = string.gsub(handle.readAll() or "", "%s+", "")
+    handle.close()
+    if #key < 16 then return nil end
+    return key
+end
+
+local function saveLocalKey(key)
+    local handle = fs.open("hive_secret.txt", "w")
+    if not handle then return false end
+    handle.write(key)
+    handle.close()
+    return true
+end
+
+local function generateKey()
+    local seed = os.getComputerID() * 982451653
+    if os.epoch then
+        seed = seed + (os.epoch("utc") % 2147483647)
+    else
+        seed = seed + os.time()
+    end
+    math.randomseed(seed)
+
+    local parts = {}
+    for _ = 1, 4 do
+        parts[#parts + 1] = string.format("%08x", math.random(0, 2147483647))
+    end
+    return table.concat(parts)
+end
+
+local key = readLocalKey()
+
+if #failed == 0 then
+    if mode == "queen" then
+        if not key then
+            key = generateKey()
+            if not saveLocalKey(key) then
+                printError("Could not write hive_secret.txt.")
+                return
+            end
+        end
+
+        print("")
+        print("HIVE PAIRING KEY (keep private):")
+        print(key)
+        print("Enter this same key during every drone installation.")
+    elseif mode == "drone" then
+        if not key then
+            print("Enter the HIVE pairing key printed by the Queen installer.")
+            write("Pairing key: ")
+            key = read()
+            key = string.gsub(key or "", "%s+", "")
+
+            if #key < 16 then
+                printError("Pairing key is too short. Installation incomplete.")
+                return
+            end
+
+            if not saveLocalKey(key) then
+                printError("Could not write hive_secret.txt.")
+                return
+            end
+        else
+            print("Existing local HIVE pairing key preserved.")
+        end
+    end
+end
+
 if #failed > 0 then
     printError("HIVE installation INCOMPLETE:")
     for _, problem in ipairs(failed) do
