@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -37,6 +37,19 @@ jobs:
 
       - name: Build standalone HIVE mod
         run: gradle --no-daemon -p standalone-mod clean build
+
+      - name: Publish standalone JAR into the repository
+        shell: bash
+        run: |
+          mkdir -p downloads
+          cp standalone-mod/build/libs/*.jar downloads/HIVE-Standalone-NeoForge-1.21.1.jar
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/HIVE-Standalone-NeoForge-1.21.1.jar
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish standalone HIVE JAR"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Upload standalone HIVE JAR
         uses: actions/upload-artifact@v4
