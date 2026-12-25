@@ -72,6 +72,10 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 - [ ] Run Queen `resume` and confirm natural growth resumes.
 - [ ] Reboot the Queen while the emergency latch is active and confirm the redstone output remains powered.
 - [ ] Compare HIVE Biomass and HIVE Core growth in an isolated test patch.
+- [ ] Confirm Biomass damages/withers hostile Monster entities within 2 blocks.
+- [ ] Confirm HIVE Core damages/withers hostile Monster entities within 4 blocks.
+- [ ] Confirm player entities are never damaged by either aura.
+- [ ] Confirm the emergency growth pause also disables the mob corruption field.
 
 ## Stage E – emergency shutdown
 
