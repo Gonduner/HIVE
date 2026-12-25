@@ -43,6 +43,7 @@ public final class HiveSiegebreakerEntity extends HiveCrawlerEntity {
         // A Siege Breaker suppresses that defensive phase while it is actually nearby.
         if (tickCount % 40 == 0 && getTarget() != null
                 && HiveGrowth.isSporeProtoHivemindType(getTarget())
+                && !HiveWorldState.get(serverLevel).isWardProtected(serverLevel, getTarget().blockPosition())
                 && distanceToSqr(getTarget()) <= 64.0D * 64.0D) {
             getTarget().addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
         }

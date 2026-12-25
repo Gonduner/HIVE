@@ -62,6 +62,8 @@ public class HiveCrawlerEntity extends Monster {
     @Override
     public boolean canAttack(LivingEntity target) {
         if (target instanceof Player player && !HiveWorldState.isHostilePlayer(player)) return false;
+        if (level() instanceof ServerLevel serverLevel
+                && HiveWorldState.get(serverLevel).isWardProtected(serverLevel, target.blockPosition())) return false;
         return super.canAttack(target);
     }
 
@@ -80,7 +82,9 @@ public class HiveCrawlerEntity extends Monster {
                 setTarget(null);
                 getNavigation().stop();
             } else {
-                if (getTarget() instanceof Player player && !HiveWorldState.isHostilePlayer(player)) {
+                if (getTarget() instanceof Player player && !HiveWorldState.isHostilePlayer(player)
+                        || getTarget() != null
+                        && HiveWorldState.get(serverLevel).isWardProtected(serverLevel, getTarget().blockPosition())) {
                     setTarget(null);
                 }
 
