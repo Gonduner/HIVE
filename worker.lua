@@ -246,6 +246,17 @@ local function returnHome()
     showStatus("Retracing recorded route.")
 
     for i = #path, 1, -1 do
+        processQueen()
+        if stopRequested then
+            return false, cycleReason
+        end
+
+        if not H.checkQueenLease() then
+            stopRequested = true
+            cycleReason = "QUEEN_HEARTBEAT_LOST"
+            return false, cycleReason
+        end
+
         local action = path[i]
 
         if action == "F" then
@@ -382,14 +393,31 @@ local function sweepSector(sectorIndex, sectorX, sectorZ)
         end
     end
 
-    local returned = returnHome()
+    local returned = false
+    local halted = stopRequested
 
-    if returned then
-        dockAndUnload()
+    if halted then
+        -- Emergency stop, role change, or Queen-link loss means freeze in place.
+        -- Do not keep moving just to reach the docking chest.
+        path = {}
+        H.report(queenId, "WORKER_HALTED", { reason = cycleReason })
+        showStatus("SAFE HALT IN PLACE: " .. tostring(cycleReason))
     else
-        H.report(queenId, "WORKER_STRANDED", {})
-        showStatus("EMERGENCY: cannot return. Turtle halted.")
-        stopRequested = true
+        local returnOK, returnReason = returnHome()
+        returned = returnOK
+
+        if returned then
+            dockAndUnload()
+        elseif stopRequested then
+            halted = true
+            path = {}
+            H.report(queenId, "WORKER_HALTED", { reason = cycleReason })
+            showStatus("SAFE HALT IN PLACE: " .. tostring(cycleReason))
+        else
+            H.report(queenId, "WORKER_STRANDED", { reason = tostring(returnReason) })
+            showStatus("EMERGENCY: cannot return. Turtle halted.")
+            stopRequested = true
+        end
     end
 
     stats.converted = stats.converted + convertedThisRun
