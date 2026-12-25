@@ -1,3 +1,27 @@
+local files = {}
+
+fs = {
+    exists = function(path)
+        return files[path] ~= nil
+    end,
+    open = function(path, mode)
+        if mode == "r" then
+            if files[path] == nil then return nil end
+            return {
+                readAll = function() return files[path] end,
+                close = function() end
+            }
+        elseif mode == "w" then
+            files[path] = ""
+            return {
+                write = function(value) files[path] = files[path] .. tostring(value) end,
+                close = function() end
+            }
+        end
+        return nil
+    end
+}
+
 local crypto = require("hive_crypto")
 
 local function expect(label, actual, wanted)
@@ -41,5 +65,19 @@ local second = crypto.canonical({
 })
 
 expect("Canonical serialization order independence", first, second)
+
+
+if not crypto.acceptSequence(42, 1) then error("Initial inbound sequence rejected") end
+if crypto.acceptSequence(42, 1) then error("Duplicate inbound sequence accepted") end
+if crypto.acceptSequence(42, 0) then error("Old inbound sequence accepted") end
+if not crypto.acceptSequence(42, 2) then error("New inbound sequence rejected") end
+if files["hive_in_seq_42.txt"] ~= "2" then error("Inbound sequence was not persisted") end
+
+-- Simulate a process restart by loading another module instance from disk.
+package.loaded["hive_crypto"] = nil
+local restarted = require("hive_crypto")
+if restarted.acceptSequence(42, 2) then error("Persisted replay accepted after restart") end
+if not restarted.acceptSequence(42, 3) then error("Next sequence rejected after restart") end
+print("[PASS] Persistent inbound sequence replay protection")
 
 print("All HIVE cryptography tests passed.")
