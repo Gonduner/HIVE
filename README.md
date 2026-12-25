@@ -1,6 +1,6 @@
 # HIVE – Autonomous Techno-Organic Colony
 
-**Release:** 3.0.0-rc1  
+**Release:** 3.0.0-rc2  
 **Target:** Minecraft 1.21.1 / CC:Tweaked 1.122.0 / CraftOS 1.9  
 **Mod environment:** NeoForge with Connector, Advanced Peripherals 0.8.2a, Regions Unexplored, Spore and Create/Aeronautics.
 
@@ -120,11 +120,12 @@ Run help on the Queen to list commands.
     role <computer_id> BUILDER
     role <computer_id> SUPPLIER
     role <computer_id> SOLDIER
+    recover <computer_id>
     shutdown
     resume
     help
 
-shutdown saves the emergency latch before broadcasting the stop. Drones are expected to stop their role and remain in safe hold. The Worker freezes in place on an emergency stop or Queen-link loss rather than continuing to move home. resume clears the latch; drones re-register before launching their assigned roles again.
+shutdown saves the emergency latch before broadcasting the stop. Drones are expected to stop their role and remain in safe hold. The Worker freezes in place on an emergency stop or Queen-link loss rather than continuing to move home. Its saved route is preserved; after the link returns, verify that the turtle has not been moved and issue recover <computer_id> at the Queen to authorize retracing. resume clears the latch; drones re-register before launching their assigned roles again.
 
 This is a software stop, not a server-level power cut. A computer that is physically destroyed, unloaded, out of Rednet range or out of power cannot receive a stop message. Use a world backup and keep access to the server console.
 
