@@ -192,8 +192,6 @@ tasks.named('jar') {
 }
 
 
-import groovy.json.JsonSlurper
-
 // Guard against incomplete releases: every registered HIVE block/item/entity must
 // have its client presentation, translation and relevant data resources.
 tasks.register('validateHiveContent') {
@@ -208,9 +206,9 @@ tasks.register('validateHiveContent') {
         def lang = new JsonSlurper().parse(langFile)
         def errors = []
 
-        def blockIds = (modSource =~ /BLOCKS\\.registerBlock\\(\\s*"([^"]+)"/).collect { it[1] }.unique()
-        def itemIds = (modSource =~ /ITEMS\\.register(?:SimpleBlockItem)?\\(\\s*"([^"]+)"/).collect { it[1] }.unique()
-        def entityIds = (entitySource =~ /ENTITY_TYPES\\.register\\(\\s*"([^"]+)"/).collect { it[1] }.unique()
+        def blockIds = (modSource =~ /BLOCKS\.registerBlock\(\s*"([^"]+)"/).collect { it[1] }.unique()
+        def itemIds = (modSource =~ /ITEMS\.register(?:SimpleBlockItem)?\(\s*"([^"]+)"/).collect { it[1] }.unique()
+        def entityIds = (entitySource =~ /ENTITY_TYPES\.register\(\s*"([^"]+)"/).collect { it[1] }.unique()
 
         blockIds.each { id ->
             [
@@ -248,7 +246,7 @@ tasks.register('validateHiveContent') {
         }
 
         if (!errors.isEmpty()) {
-            throw new GradleException("HIVE content validation failed:\\n - " + errors.join("\\n - "))
+            throw new GradleException("HIVE content validation failed:" + System.lineSeparator() + " - " + errors.join(System.lineSeparator() + " - "))
         }
 
         logger.lifecycle("HIVE content validation passed: ${blockIds.size()} blocks, ${itemIds.size()} items, ${entityIds.size()} entities, all JSON resources parsed.")
