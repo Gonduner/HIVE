@@ -9,6 +9,10 @@ C.release = "3.0.0-rc3"
 C.protocol = "HIVE_ORGANISM_V4"
 C.version = 4
 
+-- If a HIVE control port is placed directly below the Queen computer,
+-- this redstone output follows the persisted emergency-stop latch.
+C.emergency_control_side = "bottom"
+
 C.heartbeat_interval = 2
 C.heartbeat_timeout = 18
 C.player_scan_interval = 1
