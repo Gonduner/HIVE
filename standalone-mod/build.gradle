@@ -116,9 +116,24 @@ tasks.register('decodeHiveTextures') {
 }
 
 sourceSets.main.resources.srcDir(generatedTextureDir)
+sourceSets.main.resources.srcDir("src/main/templates")
+
+def modMetadataProperties = [
+    minecraft_version_range: project.minecraft_version_range,
+    loader_version_range: project.loader_version_range,
+    mod_id: project.mod_id,
+    mod_name: project.mod_name,
+    mod_license: project.mod_license,
+    mod_version: project.mod_version,
+    neo_version: project.neo_version
+]
 
 tasks.named('processResources') {
     dependsOn tasks.named('decodeHiveTextures')
+    inputs.properties modMetadataProperties
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand modMetadataProperties
+    }
 }
 
 tasks.named('jar') {
