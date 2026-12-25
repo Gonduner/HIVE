@@ -71,24 +71,42 @@ local function transferFuel()
     turtle.turnLeft()
 
     local outputExists, output = turtle.inspect()
-    if outputExists and output and H.isContainer(output.name) then
-        for slot = 1, 16 do
-            local safe = safeTick()
-            if not safe then break end
+    if not outputExists or not output or not H.isContainer(output.name) then
+        turtle.turnLeft()
+        turtle.turnLeft()
+        return movedItems, "OUTPUT_CHEST_MISSING"
+    end
 
-            local detail = turtle.getItemDetail(slot)
-            if detail and H.isFuelItem(detail.name) then
-                local before = turtle.getItemCount(slot)
-                turtle.select(slot)
-                turtle.drop()
-                movedItems = movedItems + (before - turtle.getItemCount(slot))
-            end
+    local stopped = false
+    for slot = 1, 16 do
+        local safe = safeTick()
+        if not safe then
+            stopped = true
+            break
+        end
+
+        local detail = turtle.getItemDetail(slot)
+        if detail and H.isFuelItem(detail.name) then
+            local before = turtle.getItemCount(slot)
+            turtle.select(slot)
+            turtle.drop()
+            movedItems = movedItems + (before - turtle.getItemCount(slot))
+        end
+    end
+
+    local fuelRemaining = 0
+    for slot = 1, 16 do
+        local detail = turtle.getItemDetail(slot)
+        if detail and H.isFuelItem(detail.name) then
+            fuelRemaining = fuelRemaining + detail.count
         end
     end
 
     turtle.turnLeft()
     turtle.turnLeft()
 
+    if stopped then return movedItems, "STOPPED" end
+    if fuelRemaining > 0 then return movedItems, "OUTPUT_CHEST_FULL_OR_FUEL_REMAINS" end
     return movedItems, "OK"
 end
 
