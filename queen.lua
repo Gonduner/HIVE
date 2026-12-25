@@ -3,6 +3,7 @@
 -- Player detection uses Advanced Peripherals 1.21.1 peripheral name "player_detector".
 
 local C = require("hive_config")
+local Crypto = require("hive_crypto")
 local DATA_FILE = "hive_memory.txt"
 
 local queenId = os.getComputerID()
@@ -28,6 +29,40 @@ if not NETWORK_KEY then
     printError("HIVE: Missing or invalid hive_secret.txt.")
     print("Run installer queen and keep the generated pairing key.")
     return
+end
+
+local outboundSequence = 0
+local inboundSequences = {}
+
+local function signMessage(message)
+    outboundSequence = outboundSequence + 1
+    message.senderId = queenId
+    message.sequence = outboundSequence
+    message.issuedAt = os.epoch and os.epoch("utc") or (os.time() * 1000)
+    message.auth = nil
+    message.auth = Crypto.hmac(NETWORK_KEY, Crypto.canonical(message))
+    return message
+end
+
+local function verifyMessage(message, sender)
+    if type(message) ~= "table" or message.senderId ~= sender then return false end
+    if type(message.sequence) ~= "number" or type(message.issuedAt) ~= "number"
+        or type(message.auth) ~= "string" then return false end
+
+    local now = os.epoch and os.epoch("utc") or (os.time() * 1000)
+    if math.abs(now - message.issuedAt) > 60000 then return false end
+
+    local previous = inboundSequences[sender] or 0
+    if message.sequence <= previous then return false end
+
+    local supplied = message.auth
+    message.auth = nil
+    local expected = Crypto.hmac(NETWORK_KEY, Crypto.canonical(message))
+    message.auth = supplied
+
+    if supplied ~= expected then return false end
+    inboundSequences[sender] = message.sequence
+    return true
 end
 
 local state = {
@@ -113,21 +148,20 @@ local function getDetector()
 end
 
 local function sendWelcome(id, drone)
-    rednet.send(id, {
+    local message = signMessage({
         type = "WELCOME",
         version = C.version,
         release = C.release,
         queenId = queenId,
         role = drone.role,
         mode = state.infectionMode,
-        emergencyStop = state.emergencyStop,
-        auth = NETWORK_KEY
-    }, C.protocol)
+        emergencyStop = state.emergencyStop
+    })
+    rednet.send(id, message, C.protocol)
 end
 
 local function broadcast(message)
-    message.auth = NETWORK_KEY
-    rednet.broadcast(message, C.protocol)
+    rednet.broadcast(signMessage(message), C.protocol)
 end
 
 local function drawStatus()
@@ -290,13 +324,12 @@ local function handleHeartbeat(sender, message)
     drone.device = message.device or "TURTLE"
     drone.mode = message.mode or state.infectionMode
 
-    rednet.send(sender, {
+    rednet.send(sender, signMessage({
         type = "ACK",
         version = C.version,
         mode = state.infectionMode,
-        emergencyStop = state.emergencyStop,
-        auth = NETWORK_KEY
-    }, C.protocol)
+        emergencyStop = state.emergencyStop
+    }), C.protocol)
 end
 
 local function handleReport(sender, message)
@@ -327,7 +360,7 @@ end
 
 local function handleMessage(sender, message)
     if type(message) ~= "table" or message.version ~= C.version
-        or message.auth ~= NETWORK_KEY then return end
+        or not verifyMessage(message, sender) then return end
 
     if message.type == "JOIN" then
         handleJoin(sender, message)
@@ -462,11 +495,11 @@ local function reassignRole(id, role)
     state.lastEvent = "ROLE_ASSIGNED_" .. tostring(id) .. "_" .. role
     saveState()
 
-    rednet.send(id, {
+    rednet.send(id, signMessage({
         type = "ROLE_UPDATE",
         version = C.version,
         role = role
-    }, C.protocol)
+    }), C.protocol)
 
     print("Drone " .. tostring(id) .. " will run role " .. role .. " after its current role exits.")
 end
