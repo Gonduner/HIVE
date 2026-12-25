@@ -1,0 +1,46 @@
+name: HIVE companion mod build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "companion-mod/**"
+      - ".github/workflows/companion-mod.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "companion-mod/**"
+      - ".github/workflows/companion-mod.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Build HIVE Infection mod
+        run: gradle --no-daemon -p companion-mod clean build
+
+      - name: Upload built mod
+        uses: actions/upload-artifact@v4
+        with:
+          name: HIVE-Infection-NeoForge-1.21.1
+          path: companion-mod/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
