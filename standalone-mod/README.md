@@ -7,7 +7,10 @@ HIVE is a standalone NeoForge mod for Minecraft 1.21.1. It is an autonomous tech
 1. **Autonomous seeding:** every configured interval, the infection director checks eligible terrain in already-loaded areas around active players. It can place Biomass or, more rarely, a stronger Core at a configurable distance. Each chunk is checked only once.
 2. **Adaptive propagation:** Biomass and Core spread through a strict vanilla terrain and Spore block allowlist using random ticks. When a Core consumes a configured Spore block, it produces HIVE Blight instead of ordinary Biomass. Blight then specialises in consuming further Spore blocks. Cable tendrils creep along solid surfaces.
 3. **Colony formation:** Cores can bud Brood Nests. Nests grow limited carapace ribs and cables and slowly spawn Crawler organisms, with a rare Brute.
-4. **Native AI:** Crawlers and Brutes defend the infection against hostile monsters and can attack non-owner players after an operator registers the protected owner.
+4. **Rival-infection warfare:** HIVE organisms detect monsters registered under the `spore` entity namespace and prioritise them over ordinary hostile mobs. Brood Nests can produce fast Reapers specialised for hunting Spore organisms.
+5. **Blight countermeasure:** HIVE Blight damages nearby Spore-namespace monsters and converts configured Spore biomass blocks into HIVE Blight. It does not convert arbitrary blocks or entities.
+6. **Native AI and owner policy:** Crawlers, Reapers and Brutes defend the infection against hostile monsters. They can target non-owner players only after an operator registers the protected owner UUID.
+7. **Persistent territory:** pause state, protected owner, seeded chunks and chunks where new HIVE blocks were placed are saved in the world data.
 5. **Persistent territory:** pause state, protected owner, seeded chunks and chunks where new HIVE blocks were placed are saved in the world data.
 
 ## Included content
@@ -22,6 +25,7 @@ HIVE is a standalone NeoForge mod for Minecraft 1.21.1. It is an autonomous tech
 - hive:hive_control_port — optional redstone emergency stop.
 - hive:hive_crawler — fast brood hunter.
 - hive:hive_brute — rare heavy guardian.
+- hive:hive_reaper — fast anti-Spore hunter produced by Brood Nests.
 - hive:hive_ichor — organism drop and crafting resource.
 
 ## Installation
@@ -67,6 +71,7 @@ The block infection itself has a separate player buffer and does not place or sp
     /hive owner clear
     /hive spawn crawler
     /hive spawn brute
+    /hive spawn reaper
     /hive spore audit
 
 Commands require operator permission level 2.
@@ -102,10 +107,11 @@ Smaller spread chance denominators mean faster infection. Actual spread rate dep
 - It avoids any column whose surface is not on the strict natural-terrain allowlist.
 - It does not overwrite block entities, fluids, ores, chests, machines or unknown blocks.
 - Natural growth and nest spawning pause within the configured safe radius of all online players.
-- Crawler/Brute player targeting is disabled until the owner UUID is registered.
+- Crawler/Reaper/Brute player targeting is disabled until the owner UUID is registered.
+- HIVE combat AI prioritises registered Spore-namespace monsters; this depends on Spore entities using the `spore` registry namespace.
 - A saved growth pause freezes existing HIVE creatures and stops seeding, spreading and nest activity.
 
-Spore compatibility uses a curated explicit block-ID allowlist. Run /hive spore audit to see which configured IDs exist in the exact modpack. The audit checks block registration only, not Spore entity compatibility.
+Spore compatibility uses a curated explicit block-ID allowlist. Run /hive spore audit to see which configured IDs exist in the exact modpack. The audit checks block registration only. Entity targeting uses the entity registry namespace and does not assume Spore's internal Java classes.
 
 ## Build from source
 
