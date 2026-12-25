@@ -294,6 +294,13 @@ local function waitForFuel(target)
 
         if stopRequested then return false end
 
+        if not H.checkQueenLease() then
+            stopRequested = true
+            cycleReason = "QUEEN_HEARTBEAT_LOST"
+            H.report(queenId, "QUEEN_LINK_LOST", {})
+            return false
+        end
+
         H.refuelFromInventory(target)
         H.refuelFromRearChest(target)
 
