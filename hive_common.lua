@@ -1,8 +1,16 @@
 -- HIVE SHARED LIBRARY
--- Used by all autonomous turtle roles.
+-- Release 3.0.0. Keep all turtle safety, inventory and network helpers here.
 
 local C = require("hive_config")
-local H = {}
+local H = {
+    lastQueenAck = os.clock(),
+    lastHeartbeat = 0
+}
+
+local function safeString(value)
+    if value == nil then return "nil" end
+    return tostring(value)
+end
 
 function H.openNetwork()
     peripheral.find("modem", rednet.open)
@@ -16,26 +24,6 @@ end
 
 function H.isFuelItem(name)
     return type(name) == "string" and C.fuel_items[name] == true
-end
-
-function H.isPurgeTarget(name)
-    return type(name) == "string" and C.purge_blocks[name] == true
-end
-
-function H.isSoftClearTarget(name)
-    return type(name) == "string" and C.soft_clear_blocks[name] == true
-end
-
-function H.isContainer(name)
-    return type(name) == "string" and C.container_blocks[name] == true
-end
-
-function H.isFloorBlock(name)
-    if type(name) ~= "string" then return false end
-    for _, wanted in ipairs(C.floor_priority) do
-        if name == wanted then return true end
-    end
-    return false
 end
 
 function H.isToolItem(name)
@@ -55,204 +43,40 @@ function H.isToolItem(name)
     return false
 end
 
-function H.sendHeartbeat(queenId, role, task)
-    if not queenId or not rednet.isOpen() then return false end
-
-    return rednet.send(queenId, {
-        type = "HEARTBEAT",
-        version = C.version,
-        label = os.getComputerLabel() or ("HIVE_DRONE_" .. os.getComputerID()),
-        device = "TURTLE",
-        role = role,
-        task = task or "IDLE",
-        fuel = H.fuelLevel()
-    }, C.protocol)
+function H.isContainer(name)
+    return type(name) == "string" and C.container_blocks[name] == true
 end
 
-function H.report(queenId, event, details)
-    if not queenId or not rednet.isOpen() then return false end
+function H.isSoftClearTarget(name)
+    return type(name) == "string" and C.soft_clear_blocks[name] == true
+end
 
-    local message = {
-        type = "REPORT",
-        version = C.version,
-        event = event,
-        label = os.getComputerLabel() or ("HIVE_DRONE_" .. os.getComputerID())
-    }
+function H.isInfectionTarget(name, mode)
+    if type(name) ~= "string" then return false end
+    if mode == "OFF" then return false end
+    if C.infection.biomass_targets[name] then return true end
+    if mode == "WORLD" and C.infection.world_targets[name] then return true end
+    return false
+end
 
-    if type(details) == "table" then
-        for key, value in pairs(details) do
-            message[key] = value
-        end
+function H.isHiveBlock(name)
+    if type(name) ~= "string" then return false end
+    for _, wanted in ipairs(C.infection.palette) do
+        if name == wanted then return true end
     end
-
-    return rednet.send(queenId, message, C.protocol)
+    return false
 end
 
-function H.findEmptySlot()
-    for slot = 1, 16 do
-        if turtle.getItemCount(slot) == 0 then return slot end
-    end
-    return nil
+function H.isFloorBlock(name)
+    return H.isHiveBlock(name)
 end
 
-function H.countSalvageSlots()
-    local count = 0
-    for slot = 1, 16 do
-        local detail = turtle.getItemDetail(slot)
-        if detail and not H.isFuelItem(detail.name)
-            and not H.isFloorBlock(detail.name)
-            and not H.isToolItem(detail.name) then
-            count = count + 1
-        end
-    end
-    return count
-end
-
-function H.findFloorSlot()
-    for _, wanted in ipairs(C.floor_priority) do
-        for slot = 1, 16 do
-            local detail = turtle.getItemDetail(slot)
-            if detail and detail.name == wanted then return slot end
-        end
-    end
-    return nil
-end
-
-function H.findBuildSlot()
+function H.isBuildBlock(name)
+    if type(name) ~= "string" then return false end
     for _, wanted in ipairs(C.build_priority) do
-        for slot = 1, 16 do
-            local detail = turtle.getItemDetail(slot)
-            if detail and detail.name == wanted then return slot end
-        end
+        if name == wanted then return true end
     end
-    return nil
-end
-
-function H.countBuildBlocks()
-    local count = 0
-    for slot = 1, 16 do
-        local detail = turtle.getItemDetail(slot)
-        if detail then
-            for _, wanted in ipairs(C.build_priority) do
-                if detail.name == wanted then
-                    count = count + detail.count
-                    break
-                end
-            end
-        end
-    end
-    return count
-end
-
-function H.refuelFromInventory(target)
-    target = target or 1000
-    local level = H.fuelLevel()
-
-    if level == "unlimited" then return true end
-
-    for slot = 1, 16 do
-        if level >= target then break end
-
-        local detail = turtle.getItemDetail(slot)
-        if detail and H.isFuelItem(detail.name) then
-            turtle.select(slot)
-            turtle.refuel()
-            level = H.fuelLevel()
-        end
-    end
-
-    return level == "unlimited" or level >= target
-end
-
--- The fuel chest must be directly behind the turtle and contain fuel items only.
-function H.refuelFromRearChest(target)
-    target = target or 1000
-    H.refuelFromInventory(target)
-
-    local level = H.fuelLevel()
-    if level == "unlimited" or level >= target then return true end
-
-    turtle.turnLeft()
-    turtle.turnLeft()
-
-    local exists, block = turtle.inspect()
-    if exists and block and H.isContainer(block.name) then
-        for attempt = 1, 8 do
-            level = H.fuelLevel()
-            if level == "unlimited" or level >= target then break end
-
-            H.refuelFromInventory(target)
-            level = H.fuelLevel()
-            if level == "unlimited" or level >= target then break end
-
-            local empty = H.findEmptySlot()
-            if not empty then break end
-
-            turtle.select(empty)
-            if not turtle.suck(16) then break end
-            H.refuelFromInventory(target)
-        end
-    end
-
-    turtle.turnRight()
-    turtle.turnRight()
-
-    level = H.fuelLevel()
-    return level == "unlimited" or level >= target
-end
-
--- Material chest directly to the turtle's left.
--- Fuel and reserved floor-replacement blocks are never deposited.
-function H.depositToLeftChest()
-    turtle.turnLeft()
-
-    local exists, block = turtle.inspect()
-    local depositedItems = 0
-
-    if exists and block and H.isContainer(block.name) then
-        for slot = 1, 16 do
-            local detail = turtle.getItemDetail(slot)
-            if detail and not H.isFuelItem(detail.name)
-                and not H.isFloorBlock(detail.name)
-                and not H.isToolItem(detail.name) then
-                local before = turtle.getItemCount(slot)
-                turtle.select(slot)
-                turtle.drop()
-                local after = turtle.getItemCount(slot)
-                depositedItems = depositedItems + (before - after)
-            end
-        end
-
-        local remaining = 0
-        for slot = 1, 16 do
-            local detail = turtle.getItemDetail(slot)
-            if detail and not H.isFuelItem(detail.name)
-                and not H.isFloorBlock(detail.name)
-                and not H.isToolItem(detail.name) then
-                remaining = remaining + detail.count
-            end
-        end
-
-        turtle.turnRight()
-
-        if remaining > 0 then
-            return depositedItems, "CHEST_FULL_OR_ITEMS_REMAIN"
-        end
-        return depositedItems, "OK"
-    end
-
-    turtle.turnRight()
-    return 0, "NO_OUTPUT_CHEST"
-end
-
-function H.placeBuildBlock(side)
-    local slot = H.findBuildSlot()
-    if not slot then return false, "No approved building block in inventory." end
-
-    turtle.select(slot)
-    if side == "up" then return turtle.placeUp() end
-    if side == "down" then return turtle.placeDown() end
-    return turtle.place()
+    return false
 end
 
 function H.saveTable(path, value)
@@ -277,121 +101,399 @@ function H.loadTable(path, fallback)
     return fallback
 end
 
-function H.clearFront(queenId)
+function H.getMode()
+    local data = H.loadTable("hive_mode.txt", {
+        mode = C.infection.default_mode
+    })
+    local mode = string.upper(safeString(data.mode or C.infection.default_mode))
+    if not C.infection.modes[mode] then
+        return C.infection.default_mode
+    end
+    return mode
+end
+
+function H.setMode(mode)
+    mode = string.upper(safeString(mode))
+    if not C.infection.modes[mode] then return false end
+    return H.saveTable("hive_mode.txt", { mode = mode })
+end
+
+function H.countEmptySlots()
+    local count = 0
+    for slot = 1, 16 do
+        if turtle.getItemCount(slot) == 0 then count = count + 1 end
+    end
+    return count
+end
+
+function H.countSalvageSlots()
+    local count = 0
+    for slot = 1, 16 do
+        local detail = turtle.getItemDetail(slot)
+        if detail and not H.isFuelItem(detail.name)
+            and not H.isHiveBlock(detail.name)
+            and not H.isToolItem(detail.name) then
+            count = count + 1
+        end
+    end
+    return count
+end
+
+function H.findEmptySlot()
+    for slot = 1, 16 do
+        if turtle.getItemCount(slot) == 0 then return slot end
+    end
+    return nil
+end
+
+function H.findHiveMaterialSlot()
+    for _, wanted in ipairs(C.infection.palette) do
+        for slot = 1, 16 do
+            local detail = turtle.getItemDetail(slot)
+            if detail and detail.name == wanted then return slot end
+        end
+    end
+    return nil
+end
+
+function H.countBuildBlocks()
+    local count = 0
+    for slot = 1, 16 do
+        local detail = turtle.getItemDetail(slot)
+        if detail and H.isBuildBlock(detail.name) then
+            count = count + detail.count
+        end
+    end
+    return count
+end
+
+function H.findBuildSlot()
+    for _, wanted in ipairs(C.build_priority) do
+        for slot = 1, 16 do
+            local detail = turtle.getItemDetail(slot)
+            if detail and detail.name == wanted then return slot end
+        end
+    end
+    return nil
+end
+
+function H.sendHeartbeat(queenId, role, task)
+    if not queenId or not rednet.isOpen() then return false end
+
+    H.lastHeartbeat = os.clock()
+
+    return rednet.send(queenId, {
+        type = "HEARTBEAT",
+        version = C.version,
+        release = C.release,
+        label = os.getComputerLabel() or ("HIVE_DRONE_" .. os.getComputerID()),
+        device = "TURTLE",
+        role = role,
+        task = task or "IDLE",
+        fuel = H.fuelLevel(),
+        mode = H.getMode(),
+        salvageSlots = H.countSalvageSlots()
+    }, C.protocol)
+end
+
+function H.report(queenId, event, details)
+    if not queenId or not rednet.isOpen() then return false end
+
+    local message = {
+        type = "REPORT",
+        version = C.version,
+        label = os.getComputerLabel() or ("HIVE_DRONE_" .. os.getComputerID()),
+        event = event
+    }
+
+    if type(details) == "table" then
+        for key, value in pairs(details) do
+            message[key] = value
+        end
+    end
+
+    return rednet.send(queenId, message, C.protocol)
+end
+
+-- Process queued messages from the Queen. Returns STOP, ROLE_CHANGED, or nil.
+function H.processMessages(queenId)
+    local result = nil
+
+    while true do
+        local sender, message = rednet.receive(C.protocol, 0)
+        if not sender then break end
+
+        if sender == queenId and type(message) == "table"
+            and message.version == C.version then
+
+            if message.type == "ACK" then
+                H.lastQueenAck = os.clock()
+                if message.mode then H.setMode(message.mode) end
+
+            elseif message.type == "HIVE_STOP" then
+                result = "STOP"
+
+            elseif message.type == "ROLE_UPDATE" then
+                result = "ROLE_CHANGED"
+
+            elseif message.type == "HIVE_MODE" then
+                if message.mode then H.setMode(message.mode) end
+
+            elseif message.type == "HIVE_RESUME" then
+                H.lastQueenAck = os.clock()
+            end
+        end
+    end
+
+    return result
+end
+
+function H.checkQueenLease()
+    return (os.clock() - H.lastQueenAck) <= C.heartbeat_timeout
+end
+
+function H.refuelFromInventory(target)
+    target = target or 1000
+    local level = H.fuelLevel()
+
+    if level == "unlimited" then return true end
+
+    for slot = 1, 16 do
+        if level >= target then break end
+
+        local detail = turtle.getItemDetail(slot)
+        if detail and H.isFuelItem(detail.name) then
+            turtle.select(slot)
+            turtle.refuel()
+            level = H.fuelLevel()
+        end
+    end
+
+    return level == "unlimited" or level >= target
+end
+
+-- The fuel chest must be directly behind the turtle and contain only approved fuel items.
+function H.refuelFromRearChest(target)
+    target = target or 1000
+    H.refuelFromInventory(target)
+
+    local level = H.fuelLevel()
+    if level == "unlimited" or level >= target then return true end
+
+    turtle.turnLeft()
+    turtle.turnLeft()
+
+    local exists, block = turtle.inspect()
+    if exists and block and H.isContainer(block.name) then
+        for _ = 1, 8 do
+            level = H.fuelLevel()
+            if level == "unlimited" or level >= target then break end
+
+            H.refuelFromInventory(target)
+            level = H.fuelLevel()
+            if level == "unlimited" or level >= target then break end
+
+            local empty = H.findEmptySlot()
+            if not empty then break end
+
+            turtle.select(empty)
+            if not turtle.suck(16) then break end
+            H.refuelFromInventory(target)
+        end
+    end
+
+    turtle.turnRight()
+    turtle.turnRight()
+
+    level = H.fuelLevel()
+    return level == "unlimited" or level >= target
+end
+
+-- Material chest directly to the turtle's left.
+-- Fuel, infection palette, tools, and reserved black blocks are preserved.
+function H.depositToLeftChest()
+    turtle.turnLeft()
+
+    local exists, block = turtle.inspect()
+    local depositedItems = 0
+
+    if exists and block and H.isContainer(block.name) then
+        for slot = 1, 16 do
+            local detail = turtle.getItemDetail(slot)
+
+            if detail and not H.isFuelItem(detail.name)
+                and not H.isHiveBlock(detail.name)
+                and not H.isToolItem(detail.name) then
+
+                local before = turtle.getItemCount(slot)
+                turtle.select(slot)
+                turtle.drop()
+                local after = turtle.getItemCount(slot)
+                depositedItems = depositedItems + (before - after)
+            end
+        end
+
+        local remaining = 0
+        for slot = 1, 16 do
+            local detail = turtle.getItemDetail(slot)
+            if detail and not H.isFuelItem(detail.name)
+                and not H.isHiveBlock(detail.name)
+                and not H.isToolItem(detail.name) then
+                remaining = remaining + detail.count
+            end
+        end
+
+        turtle.turnRight()
+
+        if remaining > 0 then
+            return depositedItems, "CHEST_FULL_OR_ITEMS_REMAIN"
+        end
+        return depositedItems, "OK"
+    end
+
+    turtle.turnRight()
+    return 0, "NO_OUTPUT_CHEST"
+end
+
+local function inspectSide(side)
+    if side == "up" then return turtle.inspectUp() end
+    if side == "down" then return turtle.inspectDown() end
+    return turtle.inspect()
+end
+
+local function digSide(side)
+    if side == "up" then return turtle.digUp() end
+    if side == "down" then return turtle.digDown() end
+    return turtle.dig()
+end
+
+local function placeSide(side)
+    if side == "up" then return turtle.placeUp() end
+    if side == "down" then return turtle.placeDown() end
+    return turtle.place()
+end
+
+-- Replace an infection target with a black HIVE palette block.
+-- No target is broken unless a replacement block is already in inventory.
+function H.convertSide(side, queenId)
+    local mode = H.getMode()
+    if mode == "OFF" then return true, nil end
+
+    local exists, block = inspectSide(side)
+    if not exists or not block then return true, nil end
+    if not H.isInfectionTarget(block.name, mode) then return true, nil end
+
+    local slot = H.findHiveMaterialSlot()
+    if not slot then
+        return false, "NO_HIVE_PALETTE_BLOCK"
+    end
+
+    local dug, reason = digSide(side)
+    if not dug then
+        return false, "DIG_FAILED: " .. safeString(reason)
+    end
+
+    turtle.select(slot)
+    local placed, placeReason = placeSide(side)
+
+    if not placed then
+        H.report(queenId, "CONVERSION_PLACE_FAILED", {
+            block = block.name,
+            surface = side,
+            reason = safeString(placeReason)
+        })
+        return false, "PLACE_FAILED: " .. safeString(placeReason)
+    end
+
+    H.report(queenId, "INFECTION_CONVERTED", {
+        original = block.name,
+        replacement = turtle.getItemDetail(slot) and turtle.getItemDetail(slot).name or "HIVE_BLOCK",
+        surface = side,
+        mode = mode
+    })
+
+    sleep(C.worker.dig_delay)
+    return true, block.name
+end
+
+-- Clear selected low vegetation only. Unknown plants and solid blocks stay protected.
+function H.clearSoftFront(queenId)
     local exists, block = turtle.inspect()
     if not exists then return true, nil end
     if not block then return false, "UNKNOWN_BLOCK" end
+    if not H.isSoftClearTarget(block.name) then return false, block.name end
 
-    if H.isPurgeTarget(block.name) then
-        local ok, reason = turtle.dig()
-        if not ok then
-            return false, (block.name or "UNKNOWN_BLOCK") .. ": " .. tostring(reason)
-        end
-
-        H.report(queenId, "PURGED_BLOCK", {
-            block = block.name,
-            surface = "FRONT"
-        })
-
-        sleep(C.worker.dig_delay)
-
-        if turtle.detect() then
-            return false, block.name .. " remains after digging"
-        end
-
-        return true, block.name
-    end
-
-    if H.isSoftClearTarget(block.name) then
-        local ok, reason = turtle.dig()
-        if not ok then
-            return false, (block.name or "UNKNOWN_PLANT") .. ": " .. tostring(reason)
-        end
-
-        H.report(queenId, "CLEARED_VEGETATION", { block = block.name })
-        sleep(C.worker.dig_delay)
-
-        if turtle.detect() then
-            return false, block.name .. " remains after clearing"
-        end
-
-        -- Return the plant name as a third result; it is not biomass.
-        return true, nil, block.name
-    end
-
-    return false, block.name
-end
-
--- Replace an infected floor block immediately with a clean block.
--- If no replacement is in inventory, do not dig the floor.
-function H.purgeCurrentFloor(queenId)
-    local exists, block = turtle.inspectDown()
-    if not exists then
-        return false, "NO_FLOOR_BLOCK_BELOW"
-    end
-
-    if not block or not H.isPurgeTarget(block.name) then
-        return true, nil
-    end
-
-    local slot = H.findFloorSlot()
-    if not slot then
-        return false, "NO_CLEAN_FLOOR_REPLACEMENT_BLOCK"
-    end
-
-    turtle.select(slot)
-    local dug, reason = turtle.digDown()
-    if not dug then
-        return false, block.name .. ": " .. tostring(reason)
-    end
-
-    turtle.select(slot)
-    local placed, placeReason = turtle.placeDown()
-    if not placed then
-        H.report(queenId, "FLOOR_REPLACEMENT_FAILED", {
-            block = block.name,
-            reason = tostring(placeReason)
-        })
-        return false, "FLOOR_REPLACEMENT_FAILED: " .. tostring(placeReason)
-    end
-
-    H.report(queenId, "PURGED_BLOCK", {
-        block = block.name,
-        surface = "FLOOR"
-    })
-
-    return true, block.name
-end
-
-function H.purgeCurrentCeiling(queenId)
-    local exists, block = turtle.inspectUp()
-    if not exists or not block or not H.isPurgeTarget(block.name) then
-        return true, nil
-    end
-
-    local ok, reason = turtle.digUp()
+    local ok, reason = turtle.dig()
     if not ok then
-        return false, block.name .. ": " .. tostring(reason)
+        return false, "VEGETATION_DIG_FAILED: " .. safeString(reason)
     end
 
-    H.report(queenId, "PURGED_BLOCK", {
-        block = block.name,
-        surface = "CEILING"
-    })
+    H.report(queenId, "VEGETATION_CLEARED", { block = block.name })
+    sleep(C.worker.dig_delay)
+
+    if turtle.detect() then
+        return false, "VEGETATION_REMAINS: " .. block.name
+    end
 
     return true, block.name
+end
+
+function H.clearOrConvertFront(queenId)
+    local exists, block = turtle.inspect()
+    if not exists then return true, nil, nil end
+    if not block then return false, "UNKNOWN_BLOCK", nil end
+
+    if H.isInfectionTarget(block.name, H.getMode()) then
+        local ok, nameOrReason = H.convertSide("front", queenId)
+        if ok then return true, nameOrReason, nil end
+        return false, nameOrReason, nil
+    end
+
+    local ok, nameOrReason = H.clearSoftFront(queenId)
+    if ok then return true, nil, nameOrReason end
+    return false, nameOrReason, nil
+end
+
+function H.convertCurrentCell(queenId)
+    local okDown, downResult = H.convertSide("down", queenId)
+    if not okDown then return false, downResult end
+
+    local okUp, upResult = H.convertSide("up", queenId)
+    if not okUp then return false, upResult end
+
+    local converted = 0
+    if downResult then converted = converted + 1 end
+    if upResult then converted = converted + 1 end
+    return true, converted
+end
+
+function H.placeBuildBlock(side)
+    local slot = H.findBuildSlot()
+    if not slot then return false, "NO_APPROVED_BUILD_BLOCK" end
+
+    turtle.select(slot)
+    if side == "up" then return turtle.placeUp() end
+    if side == "down" then return turtle.placeDown() end
+    return turtle.place()
 end
 
 function H.pollQueen(queenId)
-    local sender, message = rednet.receive(C.protocol, 0)
-    if sender ~= queenId or type(message) ~= "table" then return nil end
-    if message.version ~= C.version then return nil end
+    return H.processMessages(queenId)
+end
 
-    if message.type == "HIVE_STOP" then return "STOP" end
-    if message.type == "HIVE_PAUSE" then return "PAUSE" end
-    if message.type == "HIVE_RESUME" then return "RESUME" end
+function H.safeShutdownWait(queenId)
+    while true do
+        H.sendHeartbeat(queenId, "SAFE_HOLD", "EMERGENCY_STOP")
+        local command = H.processMessages(queenId)
+        if command == "ROLE_CHANGED" then return "ROLE_CHANGED" end
 
-    return nil
+        if H.checkQueenLease() == false then
+            -- Stay still if the Queen is unreachable. Do not autonomously resume.
+            sleep(1)
+        else
+            sleep(0.5)
+        end
+    end
 end
 
 return H
