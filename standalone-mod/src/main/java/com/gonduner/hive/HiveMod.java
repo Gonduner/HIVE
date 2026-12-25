@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.config.ModConfig;
@@ -78,7 +79,7 @@ public final class HiveMod {
     public static final DeferredBlock<Block> HIVE_NULLFIELD_ANCHOR = BLOCKS.registerBlock(
             "hive_nullfield_anchor", HiveNullfieldAnchorBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(50.0F, 1200.0F)
-                    .sound(SoundType.METAL).lightLevel(state -> 10));
+                    .sound(SoundType.METAL).lightLevel(state -> 10).pushReaction(PushReaction.BLOCK));
 
     public static final DeferredItem<BlockItem> HIVE_BIOMASS_ITEM = ITEMS.registerSimpleBlockItem("hive_biomass", HIVE_BIOMASS);
     public static final DeferredItem<BlockItem> HIVE_CORE_ITEM = ITEMS.registerSimpleBlockItem("hive_core", HIVE_CORE);
