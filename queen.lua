@@ -430,6 +430,7 @@ local function commandHelp()
     print("  mode world confirm     Also convert configured natural terrain")
     print("  mode off               Disable all block conversion")
     print("  role <id> <role>       Change a drone role")
+    print("  recover <id>           Authorize saved-route recovery for a Worker")
     print("  shutdown               Latch emergency stop on every drone")
     print("  resume                 Clear emergency stop and allow drones to restart")
     print("  help                   Show this help")
@@ -603,6 +604,26 @@ local function processCommand(line)
         resumeHive()
     elseif command == "role" then
         reassignRole(args[2], args[3])
+    elseif command == "recover" then
+        local id = tonumber(args[2])
+        local drone = id and state.drones[id] or nil
+
+        if state.emergencyStop then
+            printError("Cannot authorize recovery while the emergency stop is latched.")
+        elseif not id or not drone then
+            printError("Usage: recover <registered_worker_id>")
+        elseif drone.role ~= "WORKER" then
+            printError("Recovery is only available for a registered WORKER.")
+        elseif not drone.online then
+            printError("Worker is offline. Reconnect it before requesting recovery.")
+        else
+            rednet.send(id, signMessage({
+                type = "HIVE_RECOVER",
+                version = C.version
+            }), C.protocol)
+            print("Recovery authorization sent to Worker " .. tostring(id) ..
+                ". Only use this after confirming it has not been manually moved.")
+        end
     elseif command == "exit" then
         print("The Queen cannot exit while the hive is running. Use shutdown to stop drones, then Ctrl+T.")
     elseif command ~= "" then
