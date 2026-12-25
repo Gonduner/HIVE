@@ -12,7 +12,9 @@ public final class HiveControlPortBlock extends Block {
 
     private static void syncPower(Level level, BlockPos pos) {
         if (level instanceof ServerLevel serverLevel && !level.isClientSide()) {
-            HiveGrowth.setGrowthEnabled(serverLevel, !level.hasNeighborSignal(pos));
+            // Port signal is a separate persistent stop source. An unpowered port
+            // must not silently clear an operator's /hive growth pause.
+            HiveWorldState.get(serverLevel).setRedstoneStop(level.hasNeighborSignal(pos));
         }
     }
 
@@ -29,7 +31,7 @@ public final class HiveControlPortBlock extends Block {
     @Override
     public void neighborChanged(BlockState state, Level level, BlockPos pos,
                                 Block sourceBlock, BlockPos sourcePos, boolean isMoving) {
-        super.neighborChanged(state, level, pos, sourceBlock, sourcePos, isMoving);
+        super.neighborChanged(state, level, pos, sourcePos, isMoving);
         syncPower(level, pos);
     }
 
