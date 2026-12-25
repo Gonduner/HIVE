@@ -1,4 +1,4 @@
-# HIVE 3.0.0-rc2 – Server deployment
+# HIVE 3.0.0-rc3 – Server deployment
 
 This document is for deploying HIVE into the Minecraft 1.21.1 NeoForge/CC:Tweaked instance. Use a world backup and a disposable test area first.
 
@@ -76,7 +76,7 @@ On the Queen computer terminal:
     wget https://raw.githubusercontent.com/Gonduner/HIVE/main/installer.lua installer.lua
     installer queen
 
-The installer downloads the Queen package and prompts you to create a private pairing key with at least 32 non-space characters. Use a unique random-looking string; do not reuse an account password.
+The installer downloads the Queen package, including `hive_raid.lua`, and prompts you to create a private pairing key with at least 32 non-space characters. Use a unique random-looking string; do not reuse an account password.
 
 The installer stores the key locally in hive_secret.txt and displays it so you can enter the exact same key on every drone. Keep the key private. Do not put it in GitHub or screenshots.
 
@@ -167,6 +167,10 @@ The default exclusion radius is 48 blocks. Increase C.owner_safety.radius for a 
     owner clear
     mode biomass
     mode world confirm
+    mode overdrive confirm
+    raid arm
+    raid disarm
+    raid status
     mode off
     role <computer_id> WORKER
     role <computer_id> BUILDER
@@ -176,7 +180,7 @@ The default exclusion radius is 48 blocks. Increase C.owner_safety.radius for a 
     shutdown
     resume
 
-Start with mode biomass. mode world confirm is destructive and should only be used in a backup/test world. shutdown latches the stop; resume explicitly clears it.
+Start with mode biomass and keep RAID disarmed while testing. mode world confirm and mode overdrive confirm are destructive and should only be used in a backup/test world. raid arm automatically switches to OVERDRIVE when the Player Detector confirms a non-owner UUID; the previous mode is restored when no hostile players remain visible. raid disarm cancels this behaviour. shutdown latches the stop; resume explicitly clears it.
 
 ## 8. Worker resource requirements
 
@@ -188,7 +192,7 @@ A Worker needs:
 - A directly adjacent output chest on the left.
 - A directly adjacent fuel chest behind.
 
-The sector patrol starts at 6x4 positions. It uses a persistent spiral sector index and a bounded local radius. This is local relative navigation, not GPS. Before recovery, verify the Worker remains exactly where it stopped; then use recover <computer_id> at the Queen to authorize retracing its saved route. Never authorize recovery if the turtle was manually moved. It requires a clear/known route; unknown solid obstacles are not dug.
+The sector patrol starts at 6x4 positions. It uses a persistent spiral sector index and a bounded local radius. In OVERDRIVE it converts all six faces around each visited cell and expands the sector radius from 4 to 8. This is local relative navigation, not GPS. Before recovery, verify the Worker remains exactly where it stopped; then use recover <computer_id> at the Queen to authorize retracing its saved route. Never authorize recovery if the turtle was manually moved. It requires a clear/known route; unknown solid obstacles are not dug.
 
 ## 9. Backups and recovery
 
@@ -198,7 +202,7 @@ Before changing HIVE versions:
 - Back up the Minecraft world.
 - Keep copies of hive_memory.txt, hive_secret.txt, worker_stats.txt and turtle inventory contents somewhere private/safe.
 - Do not overwrite or lose the Queen's hive_secret.txt; all turtles must use the same key.
-- Install matching files on all devices. HIVE devices using different release/protocol versions will ignore each other.
+- Install matching files on all devices. HIVE 3.0.0-rc3 uses protocol V4; older V3 devices will ignore it. Re-run `installer queen` on the Queen and `installer drone` on every turtle. The installer preserves existing local `hive_secret.txt` keys, so keep the same key on every device.
 
 If the key is lost, create a new key by reinstalling the Queen package and then reinstall every turtle with that new key.
 
