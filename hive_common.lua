@@ -26,6 +26,14 @@ function H.isContainer(name)
     return type(name) == "string" and C.container_blocks[name] == true
 end
 
+function H.isFloorBlock(name)
+    if type(name) ~= "string" then return false end
+    for _, wanted in ipairs(C.floor_priority) do
+        if name == wanted then return true end
+    end
+    return false
+end
+
 function H.sendHeartbeat(queenId, role, task)
     if not queenId or not rednet.isOpen() then return false end
 
@@ -59,23 +67,47 @@ function H.report(queenId, event, details)
     return rednet.send(queenId, message, C.protocol)
 end
 
-function H.findFuelSlot()
+function H.findEmptySlot()
     for slot = 1, 16 do
-        local detail = turtle.getItemDetail(slot)
-        if detail and H.isFuelItem(detail.name) then
-            return slot
+        if turtle.getItemCount(slot) == 0 then return slot end
+    end
+    return nil
+end
+
+function H.findFloorSlot()
+    for _, wanted in ipairs(C.floor_priority) do
+        for slot = 1, 16 do
+            local detail = turtle.getItemDetail(slot)
+            if detail and detail.name == wanted then return slot end
         end
     end
     return nil
 end
 
-function H.findEmptySlot()
-    for slot = 1, 16 do
-        if turtle.getItemCount(slot) == 0 then
-            return slot
+function H.findBuildSlot()
+    for _, wanted in ipairs(C.build_priority) do
+        for slot = 1, 16 do
+            local detail = turtle.getItemDetail(slot)
+            if detail and detail.name == wanted then return slot end
         end
     end
     return nil
+end
+
+function H.countBuildBlocks()
+    local count = 0
+    for slot = 1, 16 do
+        local detail = turtle.getItemDetail(slot)
+        if detail then
+            for _, wanted in ipairs(C.build_priority) do
+                if detail.name == wanted then
+                    count = count + detail.count
+                    break
+                end
+            end
+        end
+    end
+    return count
 end
 
 function H.refuelFromInventory(target)
@@ -99,7 +131,6 @@ function H.refuelFromInventory(target)
 end
 
 -- The fuel chest must be directly behind the turtle and contain fuel items only.
--- The turtle faces its work area; this function turns around and then restores facing.
 function H.refuelFromRearChest(target)
     target = target or 1000
     H.refuelFromInventory(target)
@@ -137,7 +168,7 @@ function H.refuelFromRearChest(target)
 end
 
 -- The material chest must be directly to the turtle's left.
--- Items are never dropped unless a recognised container is inspected there.
+-- Fuel and reserved floor-replacement blocks are never deposited.
 function H.depositToLeftChest()
     turtle.turnLeft()
 
@@ -147,7 +178,7 @@ function H.depositToLeftChest()
     if exists and block and H.isContainer(block.name) then
         for slot = 1, 16 do
             local detail = turtle.getItemDetail(slot)
-            if detail and not H.isFuelItem(detail.name) then
+            if detail and not H.isFuelItem(detail.name) and not H.isFloorBlock(detail.name) then
                 turtle.select(slot)
                 if turtle.drop() then
                     deposited = deposited + 1
@@ -160,40 +191,11 @@ function H.depositToLeftChest()
     return deposited
 end
 
-function H.findBuildSlot()
-    for _, wanted in ipairs(C.build_priority) do
-        for slot = 1, 16 do
-            local detail = turtle.getItemDetail(slot)
-            if detail and detail.name == wanted then
-                return slot
-            end
-        end
-    end
-    return nil
-end
-
-function H.countBuildBlocks()
-    local count = 0
-    for slot = 1, 16 do
-        local detail = turtle.getItemDetail(slot)
-        if detail then
-            for _, wanted in ipairs(C.build_priority) do
-                if detail.name == wanted then
-                    count = count + detail.count
-                    break
-                end
-            end
-        end
-    end
-    return count
-end
-
 function H.placeBuildBlock(side)
     local slot = H.findBuildSlot()
     if not slot then return false, "No approved building block in inventory." end
 
     turtle.select(slot)
-
     if side == "up" then return turtle.placeUp() end
     if side == "down" then return turtle.placeDown() end
     return turtle.place()
@@ -235,7 +237,7 @@ function H.clearFront(queenId)
     end
 
     if queenId then
-        H.report(queenId, "PURGED_BLOCK", { block = block.name })
+        H.report(queenId, "PURGED_BLOCK", { block = block.name, surface = "FRONT" })
     end
 
     sleep(C.worker.dig_delay)
@@ -244,6 +246,58 @@ function H.clearFront(queenId)
         return false, block.name .. " remains after digging"
     end
 
+    return true, block.name
+end
+
+-- Replace an infected floor block immediately with a clean block.
+-- If no replacement is in inventory, do not dig the floor.
+function H.purgeCurrentFloor(queenId)
+    local exists, block = turtle.inspectDown()
+    if not exists then
+        return false, "NO_FLOOR_BLOCK_BELOW"
+    end
+
+    if not block or not H.isPurgeTarget(block.name) then
+        return true, nil
+    end
+
+    local slot = H.findFloorSlot()
+    if not slot then
+        return false, "NO_CLEAN_FLOOR_REPLACEMENT_BLOCK"
+    end
+
+    turtle.select(slot)
+    local dug, reason = turtle.digDown()
+    if not dug then
+        return false, block.name .. ": " .. tostring(reason)
+    end
+
+    turtle.select(slot)
+    local placed, placeReason = turtle.placeDown()
+    if not placed then
+        H.report(queenId, "FLOOR_REPLACEMENT_FAILED", {
+            block = block.name,
+            reason = tostring(placeReason)
+        })
+        return false, "FLOOR_REPLACEMENT_FAILED: " .. tostring(placeReason)
+    end
+
+    H.report(queenId, "PURGED_BLOCK", { block = block.name, surface = "FLOOR" })
+    return true, block.name
+end
+
+function H.purgeCurrentCeiling(queenId)
+    local exists, block = turtle.inspectUp()
+    if not exists or not block or not H.isPurgeTarget(block.name) then
+        return true, nil
+    end
+
+    local ok, reason = turtle.digUp()
+    if not ok then
+        return false, block.name .. ": " .. tostring(reason)
+    end
+
+    H.report(queenId, "PURGED_BLOCK", { block = block.name, surface = "CEILING" })
     return true, block.name
 end
 
