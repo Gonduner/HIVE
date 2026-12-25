@@ -1,5 +1,5 @@
 -- HIVE BUILDER
--- Builds one compact starter shelter: three lower walls, three upper walls, and a roof.
+-- Release 3.0.0: builds a small black industrial HIVE relay shelter and then stands by.
 
 local C = require("hive_config")
 local H = require("hive_common")
@@ -17,6 +17,18 @@ if not H.openNetwork() then
     return
 end
 
+local function heartbeat(task)
+    H.sendHeartbeat(queenId, role, task)
+    H.processMessages(queenId)
+end
+
+local function safeToBuild()
+    local command = H.processMessages(queenId)
+    if command == "STOP" or command == "ROLE_CHANGED" then return false end
+    if not H.checkQueenLease() then return false end
+    return true
+end
+
 local function directionClear(turns)
     for _ = 1, turns do turtle.turnRight() end
     local blocked = turtle.detect()
@@ -25,13 +37,16 @@ local function directionClear(turns)
 end
 
 local function placeDirection(turns)
+    if not safeToBuild() then return false, "QUEEN_STOPPED" end
+
     for _ = 1, turns do turtle.turnRight() end
     local ok, reason = H.placeBuildBlock()
     for _ = 1, turns do turtle.turnLeft() end
+
     return ok, reason
 end
 
-local function buildShelter()
+local function buildNode()
     local fuel = turtle.getFuelLevel()
     if fuel ~= "unlimited" and fuel < 5 then
         H.report(queenId, "BUILDER_NEEDS_FUEL", { fuel = fuel, required = 5 })
@@ -43,26 +58,20 @@ local function buildShelter()
             available = H.countBuildBlocks(),
             required = 7
         })
-        return false, "Load at least 7 approved building blocks into this turtle."
+        return false, "Load at least 7 approved dark building blocks."
     end
 
-    -- The front is the entrance. Check all four lower directions before building.
-    if turtle.detect() then
-        return false, "Entrance obstructed at ground level."
-    end
-    if not directionClear(1) or not directionClear(2) or not directionClear(3) then
-        return false, "Build site obstructed at ground level."
-    end
-
-    if turtle.detectUp() then
-        return false, "Ceiling obstructed; move to an open build site."
+    if not turtle.detect() and
+        directionClear(1) and directionClear(2) and directionClear(3) and
+        not turtle.detectUp() then
+        -- Build site is open.
+    else
+        return false, "Build site obstructed. Front, left, back, right and roof must be clear."
     end
 
-    if not turtle.up() then
-        return false, "Cannot move up to inspect the upper level."
-    end
+    if not safeToBuild() then return false, "QUEEN_STOPPED" end
+    if not turtle.up() then return false, "Cannot move up to inspect upper level." end
 
-    -- Check all four upper directions and the roof position; leave the front open.
     local upperClear = directionClear(0) and directionClear(1)
         and directionClear(2) and directionClear(3) and not turtle.detectUp()
 
@@ -72,55 +81,71 @@ local function buildShelter()
         return false, "Upper build space obstructed; nothing was placed."
     end
 
-    -- Lower walls: left, back, right.
-    local lowerA = placeDirection(3)
-    local lowerB = placeDirection(2)
-    local lowerC = placeDirection(1)
+    local results = {}
 
-    if not turtle.up() then
-        return false, "Could not reach upper building level."
+    -- Lower and upper walls are placed in sequence; front is left open as an entrance.
+    results[#results + 1] = placeDirection(3)
+    results[#results + 1] = placeDirection(2)
+    results[#results + 1] = placeDirection(1)
+
+    if not safeToBuild() then return false, "QUEEN_STOPPED" end
+    if not turtle.up() then return false, "Could not reach upper building level." end
+
+    results[#results + 1] = placeDirection(3)
+    results[#results + 1] = placeDirection(2)
+    results[#results + 1] = placeDirection(1)
+
+    if safeToBuild() then
+        results[#results + 1] = H.placeBuildBlock("up")
+    else
+        results[#results + 1] = false
     end
-
-    -- Upper walls: left, back, right. The front remains a two-block-high entrance.
-    local upperA = placeDirection(3)
-    local upperB = placeDirection(2)
-    local upperC = placeDirection(1)
-    local roofPlaced = H.placeBuildBlock("up")
 
     turtle.down()
 
     local placed = 0
-    for _, result in ipairs({lowerA, lowerB, lowerC, upperA, upperB, upperC, roofPlaced}) do
+    for _, result in ipairs(results) do
         if result then placed = placed + 1 end
     end
 
     local exited = turtle.forward()
 
     H.report(queenId, "BUILD_COMPLETE", {
-        structure = "HIVE_STARTER_SHELTER",
+        structure = "HIVE_BLACK_RELAY_NODE",
         blocksPlaced = placed,
         exited = exited
     })
 
-    return true, "Starter shelter placed: " .. tostring(placed) .. " blocks."
+    return true, "HIVE relay node built: " .. tostring(placed) .. " blocks."
 end
 
 term.clear()
 term.setCursorPos(1, 1)
-print("HIVE BUILDER ONLINE")
+print("HIVE BUILDER 3.0 ONLINE")
+print("Style: black industrial / techno-organic")
+print("Requires 7 approved dark blocks and an open build site.")
 
-local ok, result = buildShelter()
+local ok, result = buildNode()
 print(result)
 
 while true do
-    H.sendHeartbeat(queenId, role, ok and "SHELTER_COMPLETE / STANDBY"
-        or "WAITING_FOR_BUILD_SITE_OR_BLOCKS")
+    heartbeat(ok and "RELAY_NODE_COMPLETE / STANDBY" or "WAITING_FOR_BUILD_SITE_OR_BLOCKS")
 
-    local sender, message = rednet.receive(C.protocol, 1)
-    if sender == queenId and type(message) == "table"
-        and message.version == C.version and message.type == "HIVE_STOP" then
-        H.report(queenId, "GOODBYE", {})
-        print("Builder stopped by Queen.")
+    local command = H.processMessages(queenId)
+    if command == "STOP" then
+        H.report(queenId, "GOODBYE", { role = role })
+        print("Builder entered safe hold.")
+        return
+    elseif command == "ROLE_CHANGED" then
+        H.report(queenId, "GOODBYE", { role = role })
+        print("Builder role changed.")
         return
     end
+
+    if not H.checkQueenLease() then
+        printError("Queen link lost. Builder stopping in place.")
+        return
+    end
+
+    sleep(1)
 end
