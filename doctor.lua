@@ -105,6 +105,7 @@ if turtle then
     required[#required + 1] = "soldier.lua"
 else
     required[#required + 1] = "queen.lua"
+    required[#required + 1] = "hive_raid.lua"
 end
 
 for _, name in ipairs(required) do
