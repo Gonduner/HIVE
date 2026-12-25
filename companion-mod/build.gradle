@@ -1,0 +1,73 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+def textureSourceDir = layout.projectDirectory.dir("texture-source").asFile
+def generatedTextureDir = layout.buildDirectory.dir("generated/hiveTextures")
+
+tasks.register('decodeHiveTextures') {
+    inputs.dir(textureSourceDir)
+    outputs.dir(generatedTextureDir)
+
+    doLast {
+        def outputRoot = generatedTextureDir.get().asFile
+        outputRoot.mkdirs()
+
+        fileTree(textureSourceDir).matching {
+            include("*.png.b64")
+        }.each { source ->
+            def imageName = source.name.substring(0, source.name.length() - 4)
+            def output = new File(outputRoot, "assets/hive/textures/block/" + imageName)
+            output.parentFile.mkdirs()
+            output.bytes = java.util.Base64.getDecoder().decode(source.getText('UTF-8').trim())
+        }
+    }
+}
+
+sourceSets.main.resources.srcDir(generatedTextureDir)
+
+tasks.named('processResources') {
+    dependsOn tasks.named('decodeHiveTextures')
+}
+
+tasks.named('jar') {
+    archiveClassifier = ''
+}
