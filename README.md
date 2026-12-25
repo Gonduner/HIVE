@@ -44,6 +44,13 @@ The whitelist includes common Spore biomass and infested block IDs, rooted mycel
 
 The Worker sweeps an initial 6-by-4 area, then grows the next patrol area by two blocks in each dimension after a completed sweep, up to 32-by-32. It retraces its recorded path.
 
+The Worker now has a second allowlist for low vegetation that blocks its route. It includes Regions Unexplored short sandy grass (regions_unexplored:sandy_grass), steppe grass, medium grass, ashen grass, frozen grass, windswept grass, bladed grass, grass sprouts, and mycotoxic grass, plus vanilla short grass, fern, and dead bush. These plants are cleared as ordinary obstacles and are not counted as Spore biomass. Other unknown blocks, trees, leaves, tall plants, and shrubs remain protected.
+
+The Worker shows its current patrol row/cell, fuel, and salvage-slot count on its terminal. The wait between patrol cycles is 3 seconds, and the post-dig delay is 0.05 seconds. Actual turtle movement still takes Minecraft ticks.
+
+The Worker docks and unloads after each sweep, and also returns early when it has 10 salvage-occupied slots. Its output chest must touch the turtle directly on the left. Fuel, clean floor-replacement blocks, and tools (pickaxes, axes, shovels, hoes, swords, shears, brushes, and wrenches) are kept rather than dumped into the output chest.
+
+
 When a whitelisted infected block is directly below the Worker, it is replaced immediately with a clean block from the Worker's floor-material reserve. Carry a stack of approved clean floor blocks (such as deepslate or blackstone) before starting. If the Worker has no clean replacement block, it will not dig the floor.
 
 The Worker does not dig unknown blocks, ordinary terrain, ores, containers, spawners, Organite, human remains, or unlisted foliage. If an unapproved block blocks its route, it stops and returns.
