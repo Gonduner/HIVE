@@ -9,6 +9,7 @@ local base = "https://raw.githubusercontent.com/Gonduner/HIVE/main/"
 local queenFiles = {
     "hive_config.lua",
     "hive_crypto.lua",
+    "hive_raid.lua",
     "queen.lua",
     "doctor.lua",
     "startup.lua"
