@@ -2,6 +2,7 @@
 -- Release 3.0.0: persistent join/rejoin, role launching, and emergency safe hold.
 
 local C = require("hive_config")
+local Crypto = require("hive_crypto")
 
 if not turtle then
     printError("HIVE drone supervisor must run on a turtle.")
@@ -31,6 +32,40 @@ if not NETWORK_KEY then
     return
 end
 
+local outboundSequence = 0
+local inboundSequences = {}
+
+local function signMessage(message)
+    outboundSequence = outboundSequence + 1
+    message.senderId = id
+    message.sequence = outboundSequence
+    message.issuedAt = os.epoch and os.epoch("utc") or (os.time() * 1000)
+    message.auth = nil
+    message.auth = Crypto.hmac(NETWORK_KEY, Crypto.canonical(message))
+    return message
+end
+
+local function verifyMessage(message, sender)
+    if type(message) ~= "table" or message.senderId ~= sender then return false end
+    if type(message.sequence) ~= "number" or type(message.issuedAt) ~= "number"
+        or type(message.auth) ~= "string" then return false end
+
+    local now = os.epoch and os.epoch("utc") or (os.time() * 1000)
+    if math.abs(now - message.issuedAt) > 60000 then return false end
+
+    local previous = inboundSequences[sender] or 0
+    if message.sequence <= previous then return false end
+
+    local supplied = message.auth
+    message.auth = nil
+    local expected = Crypto.hmac(NETWORK_KEY, Crypto.canonical(message))
+    message.auth = supplied
+
+    if supplied ~= expected then return false end
+    inboundSequences[sender] = message.sequence
+    return true
+end
+
 local label = os.getComputerLabel()
 
 if not label or label == "" then
@@ -56,15 +91,14 @@ local function saveMode(mode)
 end
 
 local function sendJoin()
-    rednet.broadcast({
+    rednet.broadcast(signMessage({
         type = "JOIN",
         version = C.version,
         release = C.release,
         label = label,
         device = "TURTLE",
-        fuel = turtle.getFuelLevel(),
-        auth = NETWORK_KEY
-    }, C.protocol)
+        fuel = turtle.getFuelLevel()
+    }), C.protocol)
 end
 
 local function show(message, role)
@@ -89,7 +123,7 @@ local function safeHold(queenId, role)
 
     while true do
         if os.clock() >= nextHeartbeat then
-            rednet.send(queenId, {
+            rednet.send(queenId, signMessage({
                 type = "HEARTBEAT",
                 version = C.version,
                 release = C.release,
@@ -97,9 +131,8 @@ local function safeHold(queenId, role)
                 device = "TURTLE",
                 role = role,
                 task = "EMERGENCY_SAFE_HOLD",
-                fuel = turtle.getFuelLevel(),
-                auth = NETWORK_KEY
-            }, C.protocol)
+                fuel = turtle.getFuelLevel()
+            }), C.protocol)
             nextHeartbeat = os.clock() + 5
         end
 
@@ -107,7 +140,7 @@ local function safeHold(queenId, role)
 
         if sender == queenId and type(message) == "table"
             and message.version == C.version
-            and message.auth == NETWORK_KEY then
+            and verifyMessage(message, sender) then
 
             if message.type == "HIVE_RESUME" then
                 show("Emergency latch cleared. Re-registering.", role)
@@ -136,7 +169,7 @@ while true do
         and message.type == "WELCOME"
         and message.version == C.version
         and message.queenId == sender
-        and message.auth == NETWORK_KEY then
+        and verifyMessage(message, sender) then
 
         local role = string.upper(tostring(message.role or "WORKER"))
         local roleFile = string.lower(role) .. ".lua"
