@@ -2,6 +2,7 @@
 -- Release 3.0.0. Keep all turtle safety, inventory and network helpers here.
 
 local C = require("hive_config")
+local Crypto = require("hive_crypto")
 local H = {
     lastQueenAck = os.clock(),
     lastHeartbeat = 0,
@@ -25,10 +26,30 @@ end
 
 H.networkKey = loadNetworkKey()
 
-function H.authenticate(message)
+function H.signMessage(message)
     if type(message) ~= "table" or not H.networkKey then return false end
-    message.auth = H.networkKey
+
+    message.senderId = os.getComputerID()
+    message.issuedAt = os.epoch and os.epoch("utc") or (os.time() * 1000)
+    message.auth = nil
+    message.auth = Crypto.hmac(H.networkKey, textutils.serialize(message))
     return true
+end
+
+function H.verifyMessage(message, expectedSender)
+    if type(message) ~= "table" or not H.networkKey then return false end
+    if message.senderId ~= expectedSender then return false end
+    if type(message.issuedAt) ~= "number" or type(message.auth) ~= "string" then return false end
+
+    local now = os.epoch and os.epoch("utc") or (os.time() * 1000)
+    if math.abs(now - message.issuedAt) > 60000 then return false end
+
+    local supplied = message.auth
+    message.auth = nil
+    local expected = Crypto.hmac(H.networkKey, textutils.serialize(message))
+    message.auth = supplied
+
+    return supplied == expected
 end
 
 local function safeString(value)
@@ -223,7 +244,7 @@ function H.sendHeartbeat(queenId, role, task)
         salvageSlots = H.countSalvageSlots()
     }
 
-    H.authenticate(message)
+    H.signMessage(message)
     return rednet.send(queenId, message, C.protocol)
 end
 
@@ -243,7 +264,7 @@ function H.report(queenId, event, details)
         end
     end
 
-    H.authenticate(message)
+    H.signMessage(message)
     return rednet.send(queenId, message, C.protocol)
 end
 
@@ -257,7 +278,7 @@ function H.processMessages(queenId)
 
         if sender == queenId and type(message) == "table"
             and message.version == C.version
-            and message.auth == H.networkKey then
+            and H.verifyMessage(message, sender) then
 
             if message.type == "ACK" then
                 H.lastQueenAck = os.clock()
