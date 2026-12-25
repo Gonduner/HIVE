@@ -28,6 +28,13 @@ final class HiveGrowth {
             Blocks.SCULK_VEIN, Blocks.SOUL_SAND, Blocks.SOUL_SOIL
     );
 
+    private static final Set<Block> VEIN_TARGETS = Set.of(
+            Blocks.STONE, Blocks.DEEPSLATE, Blocks.TUFF, Blocks.ANDESITE,
+            Blocks.DIORITE, Blocks.GRANITE, Blocks.COBBLESTONE,
+            Blocks.COBBLED_DEEPSLATE, Blocks.NETHERRACK, Blocks.END_STONE,
+            Blocks.BLACKSTONE, Blocks.BASALT
+    );
+
     private static final Set<String> SPORE_TARGETS = Set.of(
             "spore:biomass_block", "spore:calcified_biomass_block",
             "spore:gastric_biomass_block", "spore:sicken_biomass_block",
@@ -81,10 +88,29 @@ final class HiveGrowth {
 
     static void spreadCore(ServerLevel level, BlockPos source, RandomSource random,
                            int chanceDenominator, int maxTargets) {
-        // A Core adapts to its opponent: Spore biomass becomes HIVE Blight;
-        // ordinary eligible terrain becomes the standard black Biomass strain.
-        spread(level, source, random, chanceDenominator, maxTargets,
-                HiveMod.HIVE_BIOMASS.get(), false, true);
+        if (!isGrowthEnabled(level) || chanceDenominator < 1 || maxTargets < 1
+                || random.nextInt(chanceDenominator) != 0
+                || !isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
+        List<Direction> directions = new ArrayList<>(List.of(Direction.values()));
+        int converted = 0;
+        for (int i = 0; i < Math.min(maxTargets, directions.size()) && converted < maxTargets; i++) {
+            Direction direction = directions.remove(random.nextInt(directions.size()));
+            BlockPos targetPos = source.relative(direction);
+            if (!level.hasChunkAt(targetPos)
+                    || !isClearOfPlayers(level, targetPos, HiveConfig.PLAYER_SAFE_RADIUS.get())) continue;
+            BlockState target = level.getBlockState(targetPos);
+            if (level.getBlockEntity(targetPos) != null || target.isAir()
+                    || !target.getFluidState().isEmpty()) continue;
+            Block output;
+            if (isSporeTarget(target)) output = HiveMod.HIVE_BLIGHT.get();
+            else if (VEIN_TARGETS.contains(target.getBlock())) output = HiveMod.HIVE_VEIN.get();
+            else if (NATURAL_TARGETS.contains(target.getBlock())) output = HiveMod.HIVE_BIOMASS.get();
+            else continue;
+            if (level.setBlockAndUpdate(targetPos, output.defaultBlockState())) {
+                HiveWorldState.get(level).recordChunk(level, targetPos);
+                converted++;
+            }
+        }
     }
 
     private static void spread(ServerLevel level, BlockPos source, RandomSource random,
@@ -112,6 +138,24 @@ final class HiveGrowth {
             if (level.setBlockAndUpdate(targetPos, output.defaultBlockState())) {
                 HiveWorldState.get(level).recordChunk(level, targetPos);
                 converted++;
+            }
+        }
+    }
+
+    static void spreadVein(ServerLevel level, BlockPos source, RandomSource random) {
+        if (!isGrowthEnabled(level) || random.nextInt(HiveConfig.VEIN_SPREAD_CHANCE.get()) != 0
+                || !isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
+        List<Direction> directions = new ArrayList<>(List.of(Direction.values()));
+        for (int i = 0; i < 2 && !directions.isEmpty(); i++) {
+            Direction direction = directions.remove(random.nextInt(directions.size()));
+            BlockPos targetPos = source.relative(direction);
+            if (!level.hasChunkAt(targetPos)
+                    || !isClearOfPlayers(level, targetPos, HiveConfig.PLAYER_SAFE_RADIUS.get())) continue;
+            BlockState target = level.getBlockState(targetPos);
+            if (level.getBlockEntity(targetPos) != null || !VEIN_TARGETS.contains(target.getBlock())) continue;
+            if (level.setBlockAndUpdate(targetPos, HiveMod.HIVE_VEIN.get().defaultBlockState())) {
+                HiveWorldState.get(level).recordChunk(level, targetPos);
+                return;
             }
         }
     }
