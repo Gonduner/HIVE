@@ -107,10 +107,14 @@ while true do
             ownerConfigured = message.ownerConfigured == true
             ownerOnline = message.ownerOnline == true
 
-            local players = message.hostilePlayers or {}
-            local key = threatKey(players)
+            if message.scanOk ~= true then
+                lastThreats = ""
+                show("PLAYER DETECTOR UNAVAILABLE - THREAT SCAN UNKNOWN", {})
+            else
+                local players = message.hostilePlayers or {}
+                local key = threatKey(players)
 
-            if ownerConfigured and #players > 0 and key ~= lastThreats then
+                if ownerConfigured and #players > 0 and key ~= lastThreats then
                 H.report(queenId, "HOSTILE_PLAYER_ALERT", {
                     count = #players,
                     names = key
@@ -118,9 +122,10 @@ while true do
                 alertSound()
             end
 
-            lastThreats = key
-            show(ownerConfigured and (#players > 0 and "HOSTILE PLAYER DETECTED" or "AREA CLEAR")
-                or "OWNER NOT REGISTERED", players)
+                lastThreats = key
+                show(ownerConfigured and (#players > 0 and "HOSTILE PLAYER DETECTED" or "AREA CLEAR")
+                    or "OWNER NOT REGISTERED", players)
+            end
 
         elseif message.type == "HIVE_STOP" then
             stopForQueen("EMERGENCY_SHUTDOWN")
