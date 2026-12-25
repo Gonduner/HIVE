@@ -68,6 +68,12 @@ public class HiveCrawlerEntity extends Monster {
     @Override
     public void tick() {
         if (!level().isClientSide && level() instanceof ServerLevel serverLevel) {
+            if (HiveWorldState.get(serverLevel).isWardProtected(serverLevel, blockPosition())) {
+                setTarget(null);
+                getNavigation().stop();
+                discard();
+                return;
+            }
             boolean paused = !HiveGrowth.isGrowthEnabled(serverLevel);
             setNoAi(paused);
             if (paused) {

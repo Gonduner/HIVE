@@ -116,6 +116,7 @@ public final class HiveColonySiege {
     }
 
     private static void suppressProtoResistance(ServerLevel level, Mob mind) {
+        if (HiveWorldState.get(level).isWardProtected(level, mind.blockPosition())) return;
         AABB siegeArea = new AABB(mind.blockPosition()).inflate(64.0D);
         boolean hasSiegeBreaker = !level.getEntitiesOfClass(
                 HiveSiegebreakerEntity.class, siegeArea, Mob::isAlive).isEmpty();

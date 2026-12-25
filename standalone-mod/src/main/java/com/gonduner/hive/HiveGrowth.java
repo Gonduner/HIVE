@@ -398,7 +398,8 @@ final class HiveGrowth {
                 || HiveWorldState.get(level).isWardProtected(level, source)) return;
         AABB area = new AABB(source).inflate(radius);
         for (Mob mob : level.getEntitiesOfClass(Mob.class, area)) {
-            if (!isSporeMob(mob)) continue;
+            if (!isSporeMob(mob)
+                    || HiveWorldState.get(level).isWardProtected(level, mob.blockPosition())) continue;
             double dx = mob.getX() - (source.getX() + 0.5D);
             double dy = mob.getY() - (source.getY() + 0.5D);
             double dz = mob.getZ() - (source.getZ() + 0.5D);

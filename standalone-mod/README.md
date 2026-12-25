@@ -27,7 +27,7 @@ See the root [HIVE Player Tutorial](../HIVE_TUTORIAL.md) for a step-by-step inst
 
 ## Base protection
 
-The **HIVE Nullfield Anchor** is a costly craftable block. It protects the anchor's chunk and all eight neighbouring chunks (a 3×3 chunk area, 48×48 blocks) from HIVE seed placement, block spread, structure growth, siege reclamation and HIVE area-damage pulses. It also makes players inside the protected area invalid HIVE targets.
+The **HIVE Nullfield Anchor** is a costly craftable block. It protects the anchor's chunk and all eight neighbouring chunks (a 3×3 chunk area, 48×48 blocks) from HIVE seed placement, block spread, structure growth, siege reclamation and HIVE area-damage pulses. It also makes players inside the protected area invalid HIVE targets and suppresses HIVE organisms that cross into the ward.
 
 Recipe: 4 Echo Shards, 4 Netherite Scraps and 1 Diamond Block in a 3×3 pattern, with Echo Shards in the corners, Netherite Scrap on the edge-centres and the Diamond Block in the middle.
 

@@ -62,6 +62,7 @@ The **HIVE Nullfield Anchor** protects a 3×3 square of chunks centred on the ch
 - Size: 48×48 blocks, regardless of the anchor's exact block position inside its centre chunk.
 - Protection applies only in the dimension where the anchor is placed.
 - HIVE cannot place natural seeds, spread into the area, grow structures there, damage mobs with its area pulses there, or reclaim Spore dome blocks there.
+- HIVE organisms that cross into the protected chunks are suppressed and removed; they cannot keep chasing players through the ward.
 - Whitelisted players remain safe everywhere, not just inside the ward.
 - Anchor locations and owners are saved in world data and survive restarts.
 

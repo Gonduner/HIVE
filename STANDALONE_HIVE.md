@@ -33,7 +33,7 @@ HIVE now treats every player as a valid target by default. Use:
 
 Whitelist entries are saved by UUID, so a username change does not lose protection. The older `/hive owner set <player>` and `/hive owner clear` commands remain as compatibility shortcuts.
 
-The **Nullfield Anchor** is a craftable block that protects the chunk in which it is placed and the eight chunks around it: a 3×3 chunk square (48×48 blocks). While active, HIVE cannot seed or spread blocks, grow structures, reclaim Spore dome blocks or deal its area damage inside those chunks. Players standing there are not valid HIVE targets.
+The **Nullfield Anchor** is a craftable block that protects the chunk in which it is placed and the eight chunks around it: a 3×3 chunk square (48×48 blocks). While active, HIVE cannot seed or spread blocks, grow structures, reclaim Spore dome blocks or deal its area damage inside those chunks. Players standing there are not valid HIVE targets, and HIVE organisms entering the zone are suppressed and removed.
 
 The anchor recipe uses four Echo Shards, four Netherite Scraps and one Diamond Block. Its position, owner and dimension persist in world data. Removing the block removes its protection record. The anchor does not erase HIVE blocks that were already present and is not a universal protection system against other mods or players.
 
