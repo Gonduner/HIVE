@@ -68,6 +68,9 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 - [ ] Place a chest, machine, ore, block entity and unknown mod block next to HIVE Biomass; confirm none are replaced.
 - [ ] Confirm natural growth pauses when any player is within 24 blocks of the source or target.
 - [ ] Confirm growth does not force-load an adjacent unloaded chunk.
+- [ ] Place a HIVE Emergency Control Port below the Queen, trigger Queen `shutdown`, and confirm block growth pauses.
+- [ ] Run Queen `resume` and confirm natural growth resumes.
+- [ ] Reboot the Queen while the emergency latch is active and confirm the redstone output remains powered.
 - [ ] Compare HIVE Biomass and HIVE Core growth in an isolated test patch.
 
 ## Stage E – emergency shutdown
