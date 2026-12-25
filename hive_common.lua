@@ -38,6 +38,23 @@ function H.isFloorBlock(name)
     return false
 end
 
+function H.isToolItem(name)
+    if type(name) ~= "string" then return false end
+
+    local suffixes = {
+        "_pickaxe", "_axe", "_shovel", "_hoe",
+        "_sword", "_shears", "_brush", "_wrench"
+    }
+
+    for _, suffix in ipairs(suffixes) do
+        if string.sub(name, -#suffix) == suffix then
+            return true
+        end
+    end
+
+    return false
+end
+
 function H.sendHeartbeat(queenId, role, task)
     if not queenId or not rednet.isOpen() then return false end
 
@@ -82,7 +99,9 @@ function H.countSalvageSlots()
     local count = 0
     for slot = 1, 16 do
         local detail = turtle.getItemDetail(slot)
-        if detail and not H.isFuelItem(detail.name) and not H.isFloorBlock(detail.name) then
+        if detail and not H.isFuelItem(detail.name)
+            and not H.isFloorBlock(detail.name)
+            and not H.isToolItem(detail.name) then
             count = count + 1
         end
     end
@@ -193,7 +212,9 @@ function H.depositToLeftChest()
     if exists and block and H.isContainer(block.name) then
         for slot = 1, 16 do
             local detail = turtle.getItemDetail(slot)
-            if detail and not H.isFuelItem(detail.name) and not H.isFloorBlock(detail.name) then
+            if detail and not H.isFuelItem(detail.name)
+                and not H.isFloorBlock(detail.name)
+                and not H.isToolItem(detail.name) then
                 local before = turtle.getItemCount(slot)
                 turtle.select(slot)
                 turtle.drop()
