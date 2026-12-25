@@ -311,6 +311,7 @@ local function playerScan()
         if not state.raidModeActive then
             state.preRaidMode = state.infectionMode
             state.raidModeActive = true
+            raidModeChanged = true
         end
         if state.infectionMode ~= "OVERDRIVE" then
             state.infectionMode = "OVERDRIVE"
@@ -691,6 +692,8 @@ local function processCommand(line)
             printError("Cannot authorize recovery while the emergency stop is latched.")
         elseif not id or not drone then
             printError("Usage: recover <registered_worker_id>")
+        elseif drone.task ~= "RECOVERY_WAITING_FOR_OPERATOR" then
+            printError("Worker is not waiting for route recovery. Reboot it without moving it first.")
         elseif drone.role ~= "WORKER" then
             printError("Recovery is only available for a registered WORKER.")
         elseif not drone.online then
