@@ -95,7 +95,8 @@ while true do
     local sender, message = rednet.receive(C.protocol, 2)
 
     if sender == queenId and type(message) == "table"
-        and message.version == C.version then
+        and message.version == C.version
+        and message.auth == H.networkKey then
 
         if message.type == "ACK" then
             lastQueenAck = os.clock()
