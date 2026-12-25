@@ -8,7 +8,14 @@ local H = {
     lastHeartbeat = 0,
     emergency = false,
     roleChanged = false,
-    lastSequences = {}
+    lastSequences = {},
+    ownerState = {
+        configured = false,
+        scanOk = false,
+        online = false,
+        position = nil,
+        lastScan = 0
+    }
 }
 
 local function loadNetworkKey()
@@ -291,10 +298,21 @@ function H.processMessages(queenId)
             if message.type == "ACK" then
                 H.lastQueenAck = os.clock()
                 if message.mode then H.setMode(message.mode) end
+                H.ownerState.configured = message.ownerConfigured == true
+                H.ownerState.scanOk = message.scanOk == true
+                H.ownerState.lastScan = os.clock()
+
                 if message.emergencyStop == true then
                     H.emergency = true
                     result = "STOP"
                 end
+
+            elseif message.type == "PLAYER_STATE" then
+                H.ownerState.configured = message.ownerConfigured == true
+                H.ownerState.scanOk = message.scanOk == true
+                H.ownerState.online = message.ownerOnline == true
+                H.ownerState.position = message.ownerPosition
+                H.ownerState.lastScan = os.clock()
 
             elseif message.type == "HIVE_STOP" then
                 H.emergency = true
@@ -322,6 +340,62 @@ end
 function H.checkQueenLease()
     return not H.emergency and
         (os.clock() - H.lastQueenAck) <= C.heartbeat_timeout
+end
+
+-- Fail-closed spatial safety check for the single whitelisted owner.
+-- Requires a fresh Player Detector scan and GPS whenever the owner is online
+-- in the Worker's configured dimension.
+function H.ownerClearance()
+    if not C.owner_safety or not C.owner_safety.enabled then
+        return true, "OWNER_SAFETY_DISABLED"
+    end
+
+    local state = H.ownerState
+
+    if not state.configured then
+        return false, "OWNER_NOT_REGISTERED"
+    end
+
+    if not state.scanOk or (os.clock() - (state.lastScan or 0)) > C.owner_safety.scan_max_age then
+        return false, "PLAYER_SCAN_UNAVAILABLE_OR_STALE"
+    end
+
+    if not state.online then
+        return true, "OWNER_OFFLINE"
+    end
+
+    local position = state.position
+    if type(position) ~= "table"
+        or type(position.x) ~= "number"
+        or type(position.y) ~= "number"
+        or type(position.z) ~= "number" then
+        return false, "OWNER_POSITION_UNKNOWN"
+    end
+
+    local workerDimension = C.owner_safety.dimension
+    if position.dimension and workerDimension and position.dimension ~= workerDimension then
+        return true, "OWNER_IN_OTHER_DIMENSION"
+    end
+
+    if not gps or type(gps.locate) ~= "function" then
+        return false, "GPS_API_UNAVAILABLE"
+    end
+
+    local ok, x, y, z = pcall(gps.locate, 2, false)
+    if not ok or type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then
+        return false, "GPS_POSITION_UNAVAILABLE"
+    end
+
+    local dx = x - position.x
+    local dy = y - position.y
+    local dz = z - position.z
+    local radius = tonumber(C.owner_safety.radius) or 24
+
+    if dx * dx + dy * dy + dz * dz <= radius * radius then
+        return false, "OWNER_WITHIN_SAFE_RADIUS"
+    end
+
+    return true, "OWNER_CLEAR"
 end
 
 function H.refuelFromInventory(target)
