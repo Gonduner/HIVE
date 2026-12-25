@@ -180,11 +180,14 @@ local function playerScan()
             (type(value) == "table" and value.name or nil)
 
         if type(name) == "string" then
-            local details = type(value) == "table" and value or getPlayerInfo(detector, name)
-            local uuid = details and details.uuid or nil
+            local details = type(value) == "table" and value or nil
+            if not details or not details.uuid then
+                details = getPlayerInfo(detector, name)
+            end
 
+            local uuid = details and details.uuid or nil
             local item = {
-                name = name,
+                name = details and details.name or name,
                 uuid = uuid,
                 dimension = details and details.dimension or nil
             }
