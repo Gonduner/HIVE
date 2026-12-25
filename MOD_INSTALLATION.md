@@ -72,7 +72,7 @@ After this is wired:
 - `resume` clears the latch and removes power from the Control Port.
 - When the Queen reboots, it restores the redstone output from the saved emergency latch.
 
-The port must remain in a loaded chunk. If it is not installed or wired, the Queen still stops the turtle roles, but autonomous block growth continues independently.
+The port must remain in a loaded chunk. If it is not installed or wired, the Queen still stops the turtle roles, but autonomous block growth continues independently. Use the operator command `/hive growth pause` as a manual fallback in that case.
 
 Server operators can also use these companion-mod commands as a manual fallback:
 
