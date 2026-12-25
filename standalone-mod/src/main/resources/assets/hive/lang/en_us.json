@@ -11,5 +11,6 @@
   "entity.hive.hive_crawler": "HIVE Crawler",
   "entity.hive.hive_brute": "HIVE Brute",
   "block.hive.hive_vein": "HIVE Vein",
-  "entity.hive.hive_reaper": "HIVE Reaper"
+  "entity.hive.hive_reaper": "HIVE Reaper",
+  "entity.hive.hive_siegebreaker": "HIVE Siege Breaker"
 }
