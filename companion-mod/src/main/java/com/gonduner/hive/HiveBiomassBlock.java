@@ -13,8 +13,8 @@ public final class HiveBiomassBlock extends Block {
 
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        // Ordinary biomass has a slow, persistent creep and a weak hostile-mob aura.
         HiveGrowth.pulseHostiles(level, pos, 1.0F, 2, 40);
-        HiveGrowth.spread(level, pos, random, 8, 1);
+        HiveGrowth.spread(level, pos, random, 8, 1, HiveMod.HIVE_BIOMASS.get(), false);
+        if (random.nextInt(5) == 0) HiveGrowth.growCable(level, pos, random);
     }
 }

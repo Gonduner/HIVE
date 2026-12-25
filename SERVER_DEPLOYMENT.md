@@ -33,7 +33,6 @@ For natural HIVE growth, install the companion NeoForge mod on the server and ev
 - Attach/open a wireless modem.
 - Connect the Player Detector to the Queen over a wired modem/cable network, or place it where the Queen can discover it as a peripheral.
 - Keep the Queen in a loaded chunk. The Queen cannot manage drones while it is unloaded.
-- With the companion mod installed, place a HIVE Emergency Control Port directly below the Queen computer. The default `C.emergency_control_side` is `bottom`. This lets `shutdown` and `resume` also pause and resume natural HIVE block growth. See MOD_INSTALLATION.md.
 
 ### Worker docking station
 
@@ -183,7 +182,7 @@ The default exclusion radius is 48 blocks. Increase C.owner_safety.radius for a 
     shutdown
     resume
 
-Start with mode biomass and keep RAID disarmed while testing. The companion HIVE Biomass/Core blocks spread naturally into their fixed allowlist whenever they are in loaded chunks; this growth is controlled by the companion mod, not by the Lua mode command. The Queen emergency latch pauses this natural growth only when the HIVE Emergency Control Port is installed below the Queen computer and wired to its configured redstone output. Otherwise also issue `/hive growth pause` from the server console during an emergency. mode world confirm and mode overdrive confirm control additional Worker conversion behaviour and should only be used in a backup/test world. raid arm automatically switches Workers to OVERDRIVE when the Player Detector confirms a non-owner UUID; the previous Worker mode is restored when no hostile players remain visible. raid disarm cancels this behaviour. shutdown latches the stop; resume explicitly clears it.
+Start with mode biomass and keep RAID disarmed while testing. The companion HIVE Biomass/Core blocks spread naturally into their fixed allowlist whenever they are in loaded chunks; this growth is controlled by the companion mod, not by the Lua mode command. mode world confirm and mode overdrive confirm control additional Worker conversion behaviour and should only be used in a backup/test world. raid arm automatically switches Workers to OVERDRIVE when the Player Detector confirms a non-owner UUID; the previous Worker mode is restored when no hostile players remain visible. raid disarm cancels this behaviour. shutdown latches the stop; resume explicitly clears it.
 
 ## 8. Worker resource requirements
 

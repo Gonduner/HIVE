@@ -1,8 +1,11 @@
 package com.gonduner.hive;
 
-import net.minecraft.core.registries.Registries;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -10,10 +13,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.core.BlockPos;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -22,48 +27,58 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class HiveMod {
     public static final String MOD_ID = "hive";
 
-    public static final DeferredRegister.Blocks BLOCKS =
-            DeferredRegister.createBlocks(MOD_ID);
-    public static final DeferredRegister.Items ITEMS =
-            DeferredRegister.createItems(MOD_ID);
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
 
     public static final DeferredBlock<Block> HIVE_BIOMASS = BLOCKS.registerBlock(
-            "hive_biomass",
-            HiveBiomassBlock::new,
-            BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_BLACK)
-                    .strength(2.0F, 6.0F)
-                    .sound(SoundType.SCULK)
-                    .lightLevel(state -> 2)
-                    .randomTicks()
-    );
-
-    public static final DeferredBlock<Block> HIVE_CONTROL_PORT = BLOCKS.registerBlock(
-            "hive_control_port",
-            HiveControlPortBlock::new,
-            BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_BLACK)
-                    .strength(4.0F, 10.0F)
-                    .sound(SoundType.METAL)
-    );
+            "hive_biomass", HiveBiomassBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.0F, 6.0F)
+                    .sound(SoundType.SCULK).lightLevel(state -> 2).randomTicks());
 
     public static final DeferredBlock<Block> HIVE_CORE = BLOCKS.registerBlock(
-            "hive_core",
-            HiveCoreBlock::new,
-            BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_BLACK)
-                    .strength(5.0F, 12.0F)
-                    .sound(SoundType.SCULK)
-                    .lightLevel(state -> 6)
-                    .randomTicks()
-    );
+            "hive_core", HiveCoreBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(5.0F, 12.0F)
+                    .sound(SoundType.SCULK).lightLevel(state -> 7).randomTicks());
+
+    public static final DeferredBlock<Block> HIVE_BLIGHT = BLOCKS.registerBlock(
+            "hive_blight", HiveBlightBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0F, 8.0F)
+                    .sound(SoundType.SCULK).lightLevel(state -> 3).randomTicks());
+
+    public static final DeferredBlock<Block> HIVE_CABLE = BLOCKS.registerBlock(
+            "hive_cable", HiveCableBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.8F, 2.0F)
+                    .sound(SoundType.CHAIN).noCollission().noOcclusion().lightLevel(state -> 2).randomTicks());
+
+    public static final DeferredBlock<Block> HIVE_NEST = BLOCKS.registerBlock(
+            "hive_nest", HiveNestBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(4.0F, 10.0F)
+                    .sound(SoundType.SCULK).lightLevel(state -> 5).randomTicks());
+
+    public static final DeferredBlock<Block> HIVE_CARAPACE = BLOCKS.registerBlock(
+            "hive_carapace", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(6.0F, 16.0F)
+                    .sound(SoundType.NETHERITE_BLOCK).lightLevel(state -> 1));
+
+    public static final DeferredBlock<Block> HIVE_CONTROL_PORT = BLOCKS.registerBlock(
+            "hive_control_port", HiveControlPortBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(4.0F, 10.0F)
+                    .sound(SoundType.METAL));
 
     public static final DeferredItem<BlockItem> HIVE_BIOMASS_ITEM =
             ITEMS.registerSimpleBlockItem("hive_biomass", HIVE_BIOMASS);
     public static final DeferredItem<BlockItem> HIVE_CORE_ITEM =
             ITEMS.registerSimpleBlockItem("hive_core", HIVE_CORE);
+    public static final DeferredItem<BlockItem> HIVE_BLIGHT_ITEM =
+            ITEMS.registerSimpleBlockItem("hive_blight", HIVE_BLIGHT);
+    public static final DeferredItem<BlockItem> HIVE_CABLE_ITEM =
+            ITEMS.registerSimpleBlockItem("hive_cable", HIVE_CABLE);
+    public static final DeferredItem<BlockItem> HIVE_NEST_ITEM =
+            ITEMS.registerSimpleBlockItem("hive_nest", HIVE_NEST);
+    public static final DeferredItem<BlockItem> HIVE_CARAPACE_ITEM =
+            ITEMS.registerSimpleBlockItem("hive_carapace", HIVE_CARAPACE);
     public static final DeferredItem<BlockItem> HIVE_CONTROL_PORT_ITEM =
             ITEMS.registerSimpleBlockItem("hive_control_port", HIVE_CONTROL_PORT);
 
@@ -74,15 +89,24 @@ public final class HiveMod {
                     .displayItems((parameters, output) -> {
                         output.accept(HIVE_BIOMASS_ITEM.get());
                         output.accept(HIVE_CORE_ITEM.get());
+                        output.accept(HIVE_BLIGHT_ITEM.get());
+                        output.accept(HIVE_CABLE_ITEM.get());
+                        output.accept(HIVE_NEST_ITEM.get());
+                        output.accept(HIVE_CARAPACE_ITEM.get());
                         output.accept(HIVE_CONTROL_PORT_ITEM.get());
-                    })
-                    .build());
+                    }).build());
 
     public HiveMod(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         CREATIVE_TABS.register(modEventBus);
+        HiveEntities.ENTITY_TYPES.register(modEventBus);
+        modEventBus.addListener(this::registerEntityAttributes);
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
+    }
+
+    private void registerEntityAttributes(EntityAttributeCreationEvent event) {
+        event.put(HiveEntities.HIVE_CRAWLER.get(), HiveCrawlerEntity.createAttributes().build());
     }
 
     private void registerCommands(RegisterCommandsEvent event) {
@@ -90,23 +114,67 @@ public final class HiveMod {
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("growth")
                         .then(Commands.literal("pause").executes(context -> {
-                            HiveGrowth.setGrowthEnabled(false);
+                            HiveWorldState.get(context.getSource().getServer()).setGrowthPaused(true);
                             context.getSource().sendSuccess(
-                                    () -> Component.literal("HIVE natural growth PAUSED."), true);
+                                    () -> Component.literal("HIVE growth and organism spawning PAUSED."), true);
                             return 1;
                         }))
                         .then(Commands.literal("resume").executes(context -> {
-                            HiveGrowth.setGrowthEnabled(true);
+                            HiveWorldState.get(context.getSource().getServer()).setGrowthPaused(false);
                             context.getSource().sendSuccess(
-                                    () -> Component.literal("HIVE natural growth RESUMED."), true);
+                                    () -> Component.literal("HIVE growth and organism spawning RESUMED."), true);
                             return 1;
                         }))
                         .then(Commands.literal("status").executes(context -> {
-                            boolean enabled = HiveGrowth.isGrowthEnabled();
+                            boolean active = !HiveWorldState.get(context.getSource().getServer()).isGrowthPaused();
                             context.getSource().sendSuccess(
-                                    () -> Component.literal("HIVE natural growth: " +
-                                            (enabled ? "ACTIVE" : "PAUSED")), false);
-                            return enabled ? 1 : 0;
+                                    () -> Component.literal("HIVE natural systems: " + (active ? "ACTIVE" : "PAUSED")),
+                                    false);
+                            return active ? 1 : 0;
+                        })))
+                .then(Commands.literal("owner")
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("player", EntityArgument.player()).executes(context -> {
+                                    var player = EntityArgument.getPlayer(context, "player");
+                                    HiveWorldState.get(context.getSource().getServer())
+                                            .setOwnerUuid(player.getStringUUID());
+                                    context.getSource().sendSuccess(
+                                            () -> Component.literal("Protected HIVE owner set to "
+                                                    + player.getGameProfile().getName() + " (" + player.getStringUUID() + ")."),
+                                            true);
+                                    return 1;
+                                })))
+                        .then(Commands.literal("clear").executes(context -> {
+                            HiveWorldState.get(context.getSource().getServer()).setOwnerUuid("");
+                            context.getSource().sendSuccess(
+                                    () -> Component.literal("HIVE owner cleared. Player aggression remains disabled until an owner is set."),
+                                    true);
+                            return 1;
+                        })))
+                .then(Commands.literal("spawn")
+                        .then(Commands.literal("crawler").executes(context -> {
+                            var source = context.getSource();
+                            ServerLevel level = source.getLevel();
+                            BlockPos origin = BlockPos.containing(source.getPosition());
+                            BlockPos spawnPos = origin.above();
+                            HiveCrawlerEntity crawler = HiveEntities.HIVE_CRAWLER.get().create(level);
+                            if (crawler == null || !level.getBlockState(spawnPos).isAir()) return 0;
+                            crawler.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(),
+                                    spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
+                            boolean added = level.addFreshEntity(crawler);
+                            if (added) {
+                                source.sendSuccess(() -> Component.literal("HIVE crawler spawned."), true);
+                                return 1;
+                            }
+                            return 0;
+                        })))
+                .then(Commands.literal("infection")
+                        .then(Commands.literal("list").executes(context -> {
+                            context.getSource().sendSuccess(() -> Component.literal(
+                                    "Strains: BIOMASS (terrain creep), CORE (fast anchor), BLIGHT (Spore-focused), "
+                                            + "CABLE (surface tendrils), NEST (crawler production), CARAPACE (armoured building)."),
+                                    false);
+                            return 1;
                         }))));
     }
 }

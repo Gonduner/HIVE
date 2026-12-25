@@ -13,9 +13,9 @@ public final class HiveCoreBlock extends Block {
 
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        // A core is a growth anchor: it rolls more often, spreads faster,
-        // and projects a stronger corruption field against hostile monsters.
         HiveGrowth.pulseHostiles(level, pos, 2.0F, 4, 80);
-        HiveGrowth.spread(level, pos, random, 3, 2);
+        HiveGrowth.spread(level, pos, random, 3, 2, HiveMod.HIVE_BIOMASS.get(), false);
+        HiveGrowth.trySeedNest(level, pos, random);
+        if (random.nextInt(3) == 0) HiveGrowth.growCable(level, pos, random);
     }
 }

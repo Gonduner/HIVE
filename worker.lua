@@ -35,19 +35,8 @@ stats.visited = stats.visited or {}
 stats.failed = stats.failed or {}
 
 local NAV_FILE = "worker_navigation.txt"
-local navigationFileExists = fs.exists(NAV_FILE)
-local savedNavigation = H.loadTable(NAV_FILE, nil)
-local navigationFault = nil
-
-if navigationFileExists and (type(savedNavigation) ~= "table"
-    or savedNavigation.version ~= 1
-    or type(savedNavigation.path) ~= "table") then
-    navigationFault = "NAVIGATION_FILE_INVALID"
-end
-
-local path = type(savedNavigation) == "table"
-    and type(savedNavigation.path) == "table"
-    and savedNavigation.path or {}
+local savedNavigation = H.loadTable(NAV_FILE, { version = 1, path = {} })
+local path = type(savedNavigation.path) == "table" and savedNavigation.path or {}
 local convertedThisRun = 0
 local vegetationThisRun = 0
 local nextHeartbeat = 0
@@ -55,6 +44,7 @@ local stopRequested = false
 local currentTask = "STARTING"
 local cycleReason = "STARTING"
 local recoveryRequested = false
+local navigationFault = nil
 
 for _, action in ipairs(path) do
     if action ~= "F" and action ~= "L" and action ~= "R" then

@@ -1,6 +1,11 @@
 {
+  "itemGroup.hive": "HIVE Infection",
   "block.hive.hive_biomass": "HIVE Biomass",
   "block.hive.hive_core": "HIVE Core",
+  "block.hive.hive_blight": "HIVE Blight",
+  "block.hive.hive_cable": "HIVE Tendril Cable",
+  "block.hive.hive_nest": "HIVE Brood Nest",
+  "block.hive.hive_carapace": "HIVE Carapace",
   "block.hive.hive_control_port": "HIVE Emergency Control Port",
-  "itemGroup.hive": "HIVE"
+  "entity.hive.hive_crawler": "HIVE Crawler"
 }

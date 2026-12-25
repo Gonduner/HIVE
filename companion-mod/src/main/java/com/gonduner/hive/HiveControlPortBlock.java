@@ -8,13 +8,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class HiveControlPortBlock extends Block {
-    public HiveControlPortBlock(Properties properties) {
-        super(properties);
-    }
+    public HiveControlPortBlock(Properties properties) { super(properties); }
 
     private static void syncPower(Level level, BlockPos pos) {
-        if (level instanceof ServerLevel && !level.isClientSide()) {
-            HiveGrowth.setGrowthEnabled(!level.hasNeighborSignal(pos));
+        if (level instanceof ServerLevel serverLevel && !level.isClientSide()) {
+            HiveGrowth.setGrowthEnabled(serverLevel, !level.hasNeighborSignal(pos));
         }
     }
 

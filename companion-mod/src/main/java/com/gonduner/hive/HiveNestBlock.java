@@ -1,0 +1,31 @@
+package com.gonduner.hive;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+public final class HiveNestBlock extends Block {
+    public HiveNestBlock(Properties properties) { super(properties); }
+
+    @Override
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!HiveGrowth.isGrowthEnabled(level) || random.nextInt(12) != 0) return;
+        if (!HiveGrowth.isClearOfPlayers(level, pos, HiveGrowth.PLAYER_SAFE_RADIUS)) return;
+
+        AABB territory = new AABB(pos).inflate(20.0D);
+        if (level.getEntitiesOfClass(HiveCrawlerEntity.class, territory).size() >= 3) return;
+
+        BlockPos spawnPos = pos.above();
+        if (!level.hasChunkAt(spawnPos) || !level.getBlockState(spawnPos).isAir()
+                || !level.getFluidState(spawnPos).isEmpty()) return;
+
+        HiveCrawlerEntity crawler = HiveEntities.HIVE_CRAWLER.get().create(level);
+        if (crawler == null) return;
+        crawler.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D,
+                random.nextFloat() * 360.0F, 0.0F);
+        level.addFreshEntity(crawler);
+    }
+}

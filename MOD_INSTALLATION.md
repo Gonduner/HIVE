@@ -1,102 +1,136 @@
-# HIVE Infection companion mod – installation
+# HIVE Infection mod – installation
 
-The companion mod adds the actual HIVE world blocks. The CC:Tweaked scripts can still run without it, but they will fall back to vanilla black blocks and will not have natural HIVE growth.
+The NeoForge companion mod adds native HIVE blocks, surface tendrils, nests and a first autonomous creature. It is separate from the CC:Tweaked Lua programs.
 
 ## What it adds
 
-- `hive:hive_biomass`: ordinary HIVE growth. On a successful random tick it attempts to replace one adjacent allowlisted block.
-- `hive:hive_core`: a tougher, brighter growth anchor. On a successful random tick it can replace up to two adjacent allowlisted blocks.
-- Both blocks project a hostile-mob corruption field on random ticks. Biomass deals 1 magic damage and applies Wither briefly within 2 blocks. Core deals 2 magic damage and applies Wither within 4 blocks. The effect targets hostile Monster entities, not players.
+- hive:hive_biomass: slow spread into selected natural terrain and Spore biomass.
+- hive:hive_core: faster growth anchor. It can bud a nest above itself and grow tendrils.
+- hive:hive_blight: specialised strain that converts only curated Spore biomass IDs.
+- hive:hive_cable: thin surface-attached tendrils that grow into adjacent air while staying connected to solid terrain.
+- hive:hive_nest: slowly produces up to three nearby HIVE Crawlers.
+- hive:hive_carapace: tough dark block used as an industrial building material.
+- hive:hive_control_port: redstone-powered emergency stop.
+- hive:hive_crawler: native biomechanical creature with a custom simple model, melee AI and monster/player target selection.
 
-Growth uses Minecraft random ticks, so it only occurs in loaded chunks and is affected by the world's random tick speed. It does not force-load chunks.
+## Build and download
 
-The allowlist includes selected dirt/sand/gravel/clay-like blocks, mycelium/sculk and selected Spore biomass. It never replaces block entities, fluids, ores, chests, machines or unknown blocks.
+The JAR is a **build artifact**, so it is not shown as a normal source file in the repository tree. GitHub Actions compiles it from companion-mod/.
 
-**Player buffer:** growth checks both its source and destination and pauses within 24 blocks of every online player. This is deliberately stricter than the single-owner rule used by turtle navigation. It reduces unwanted growth around bases but cannot guarantee protection from lag or a player entering an already infected area.
-
-## Build download
-
-The repository builds the mod automatically through GitHub Actions.
-
-1. Open the [HIVE Actions page](https://github.com/Gonduner/HIVE/actions).
-2. Open the newest successful **HIVE companion mod build** run.
-3. Download the artifact named **HIVE-Infection-NeoForge-1.21.1**.
+1. Open the HIVE Actions page: https://github.com/Gonduner/HIVE/actions
+2. Open the newest successful HIVE companion mod build.
+3. Download the artifact named HIVE-Infection-NeoForge-1.21.1.
 4. Extract the ZIP; it contains the mod JAR.
 
-The mod is built with Java 21, NeoForge 21.1.268 and Minecraft 1.21.1. The mod metadata declares NeoForge 21.1.268 or newer. Check your modpack's exact NeoForge version before installing.
+Artifacts are retained for 90 days. A tagged release named hive-vX.Y.Z also triggers a GitHub Release that attaches the JAR.
 
-## Install on the server and clients
+The mod targets Minecraft 1.21.1, Java 21 and NeoForge 21.1.268 or newer. It is not a plain Forge JAR. Check your modpack's exact loader version.
+
+## Install on server and clients
 
 1. Stop the Minecraft server.
-2. Put the JAR in the server's `mods` folder.
-3. Put the same JAR in the `mods` folder of every client that joins.
-4. Start the server and clients with the same modpack version.
+2. Put the JAR in the server's mods folder.
+3. Put the same JAR in the mods folder of every client that joins.
+4. Start the server and clients with matching mod files.
 
-If the JAR is absent on a client, it may not understand HIVE block registry entries and will not be able to join reliably. The server and all clients must use the same build.
+The mod is not installed on CC:Tweaked computers or turtles.
 
-The mod does not need to be installed on the CC:Tweaked computers or turtles; it is a normal Minecraft mod.
+## Register the protected owner
 
-## Give the colony living blocks
+The companion mod stores its own protected player UUID in the world save. Before allowing crawlers to spawn or testing hostile behaviour, run this as an operator:
 
-After installing the JAR, rerun the Queen and turtle installers so their Lua configuration knows the new registry IDs:
+    /hive owner set <your-online-player-name>
 
-On the Queen computer:
+For example:
 
-```text
-wget https://raw.githubusercontent.com/Gonduner/HIVE/main/installer.lua installer.lua
-installer queen
-```
+    /hive owner set @p
 
-On every turtle:
+Verify the command confirms your name and UUID. Until an owner is registered, native HIVE Crawlers refuse to target all players. After registration, the crawler AI can target non-owner players.
 
-```text
-wget https://raw.githubusercontent.com/Gonduner/HIVE/main/installer.lua installer.lua
-installer drone
-```
+The CC:Tweaked Queen has a separate owner record. You must also register the same player on the Queen computer:
 
-The installer preserves the local pairing key. Do not create a new key during an update.
+    owner YOUR_MINECRAFT_USERNAME
+    players
 
-Load each Worker with a stack of **HIVE Biomass** if available. The Worker prefers that item for replacing targets, with black concrete, blackstone and polished blackstone bricks as fallbacks. Load the Builder with HIVE Cores if you want its relay structure to act as a growth anchor.
+The two owner records are not automatically synchronized.
 
-## Connect the Queen emergency stop to natural growth
+## Seed the first infection
 
-The companion mod adds a HIVE Emergency Control Port. It listens for redstone power:
+Use creative mode or server commands to place starting blocks:
 
-- Powered = natural HIVE growth paused.
-- Unpowered = natural HIVE growth allowed.
+    /give @p hive:hive_biomass 64
+    /give @p hive:hive_core 16
+    /give @p hive:hive_blight 32
+    /give @p hive:hive_nest 2
+    /give @p hive:hive_carapace 64
 
-The Queen uses its redstone output on the `bottom` side by default. Place the Queen computer directly above a HIVE Emergency Control Port, or run redstone from the selected Queen side to the port. The configured side is `C.emergency_control_side` in `hive_config.lua`.
+Place Biomass on eligible terrain or Spore biomass. Place a Core as an expansion anchor. Cores occasionally bud a Nest above themselves. Nests produce Crawlers slowly, up to three Crawlers within their local 20-block population area.
 
-After this is wired:
+Use Blight near Spore biomass for a specialised anti-Spore front. Cable tendrils grow into nearby air only when they remain adjacent to solid terrain.
 
-- `shutdown` on the Queen latches the stop, saves it, and powers the Control Port.
-- `resume` clears the latch and removes power from the Control Port.
-- When the Queen reboots, it restores the redstone output from the saved emergency latch.
+## Growth and compatibility rules
 
-The port must remain in a loaded chunk. If it is not installed or wired, the Queen still stops the turtle roles, but autonomous block growth continues independently. Use the operator command `/hive growth pause` as a manual fallback in that case.
+Growth uses Minecraft random ticks. It runs only in loaded chunks and never force-loads chunks. Spread is paused if any online player is within 24 blocks of the source or target block.
 
-Server operators can also use these companion-mod commands as a manual fallback:
+The curated allowlist includes selected vanilla terrain and hard-coded spore: registry IDs. It never replaces block entities, fluids, ores, chests, machines or unknown blocks. Spore block IDs can differ between mod releases; verify the exact IDs in your installed build before relying on full conversion.
 
-```text
-/hive growth status
-/hive growth pause
-/hive growth resume
-```
+The four main natural growth profiles are:
 
-The manual pause is in-memory and resets on a server restart. The Queen-controlled redstone latch is the preferred emergency-stop integration.
+| Strain | Spread roll | Max conversions per successful roll | Targets |
+|---|---:|---:|---|
+| Biomass | 1 in 8 | 1 | Selected terrain + Spore |
+| Core | 1 in 3 | 2 | Selected terrain + Spore |
+| Blight | 1 in 4 | 2 | Spore allowlist only |
+| Cable | 1 in 7 | 1 air cell | Air adjacent to a solid surface |
+
+These are probabilities per random block tick, not real-time intervals. The actual spread speed depends on chunk activity and the world's random tick speed. Core-created Cables use an additional chance roll.
+
+The hostile aura affects hostile Monster entities only. It never targets player entities, and HIVE Crawlers are excluded from HIVE aura damage.
+
+## Emergency shutdown
+
+Place one HIVE Emergency Control Port directly below the Queen computer, where the Queen's default redstone bottom output can power it. Alternatively, connect the configured redstone side to the port.
+
+- Powered = natural growth and nest spawning paused.
+- Unpowered = natural growth and nest spawning allowed.
+
+On the Queen:
+
+    shutdown
+    resume
+
+The Queen saves its emergency latch and restores the redstone output when it reboots. The Java mod persists its growth pause in the world save.
+
+Operator fallback commands:
+
+    /hive growth status
+    /hive growth pause
+    /hive growth resume
+
+Use one Control Port in this release; multiple ports are not coordinated.
+
+## Useful mod commands
+
+    /hive owner set <player>
+    /hive owner clear
+    /hive spawn crawler
+    /hive infection list
+    /hive growth status
 
 ## Safe first test
 
-Use a backup or disposable creative world first:
+Use a backup or disposable creative world:
 
-- Place one HIVE Biomass block beside dirt and one beside a known Spore biomass block.
-- Keep all players at least 30 blocks away while observing growth.
-- Confirm it spreads only to known allowlisted blocks.
-- Place a chest, machine, ore and an unknown mod block beside a growth block; confirm none are replaced.
-- Walk within 24 blocks and confirm new growth stops.
-- Place a HIVE Core in a separate test patch and compare its growth rate with ordinary biomass.
-- Put a hostile monster near Biomass and Core separately; confirm their different damage/Wither ranges.
-- Put a player near infected blocks; confirm the aura never damages the player.
-- Pause growth with /hive growth pause or the Queen emergency port; confirm both spread and hostile-mob corruption stop.
+- Verify all HIVE block items appear in the creative tab.
+- Place Biomass next to dirt and a verified Spore biomass block; observe random-tick growth.
+- Compare a Core and Blight in separate test patches.
+- Confirm Cable grows along solid surfaces and does not float through open air.
+- Confirm Nest production stays locally capped.
+- Register the owner and verify Crawlers ignore that player.
+- Have a second test player join and verify only that player is a valid player target.
+- Confirm player buffers pause new block growth close to any online player.
+- Place a chest, machine, ore, block entity and unknown mod block next to infection; verify none are converted.
+- Pause growth using the Control Port and operator command; verify spreading and Nest spawning stop.
+- Restart the server and verify the saved pause/owner settings remain.
 
-Do not enable `raid arm` or `mode overdrive confirm` in a valuable survival world until these tests and the normal HIVE safety tests pass.
+Do not use a valuable survival world until this test and the CC:Tweaked test plan have passed.

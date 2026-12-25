@@ -3,6 +3,7 @@ name: HIVE companion mod build
 on:
   push:
     branches: [main]
+    tags: ["hive-v*"]
     paths:
       - "companion-mod/**"
       - ".github/workflows/companion-mod.yml"
@@ -14,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -43,4 +44,12 @@ jobs:
           name: HIVE-Infection-NeoForge-1.21.1
           path: companion-mod/build/libs/*.jar
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
+
+      - name: Publish JAR to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/hive-v') && github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: companion-mod/build/libs/*.jar
+          generate_release_notes: true
+          fail_on_unmatched_files: true
