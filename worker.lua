@@ -203,11 +203,57 @@ local function turnRight()
     return saveNavigation()
 end
 
-local function convertCurrentCell()
-    local ok, converted = H.convertCurrentCell(queenId)
-    if not ok then return false, converted end
+local function convertFace(side)
+    if not waitForOwnerClearance() then
+        return false, cycleReason or "OWNER_SAFETY_STOPPED"
+    end
 
-    convertedThisRun = convertedThisRun + (tonumber(converted) or 0)
+    local ok, block = H.convertSide(side, queenId)
+    if not ok then return false, block end
+    if block then convertedThisRun = convertedThisRun + 1 end
+    return true
+end
+
+local function convertFlank(turnCount, firstTurn)
+    if not waitForOwnerClearance() then return false, cycleReason end
+
+    local turnIn = firstTurn == "L" and turnLeft or turnRight
+    local turnOut = firstTurn == "L" and turnRight or turnLeft
+
+    for _ = 1, turnCount do
+        if not turnIn() then return false, cycleReason end
+    end
+
+    local ok, reason = convertFace("front")
+
+    -- Restore the original heading even when the flank was not infected.
+    for _ = 1, turnCount do
+        if not turnOut() then return false, cycleReason end
+    end
+
+    return ok, reason
+end
+
+local function convertCurrentCell()
+    local ok, reason = convertFace("down")
+    if not ok then return false, reason end
+
+    ok, reason = convertFace("up")
+    if not ok then return false, reason end
+
+    if H.getMode() == "OVERDRIVE" then
+        -- Six-sided infection: floor/ceiling plus the four horizontal faces.
+        -- The turn journal makes the flanking sweep reversible during return.
+        ok, reason = convertFlank(1, "L")
+        if not ok then return false, reason end
+
+        ok, reason = convertFlank(1, "R")
+        if not ok then return false, reason end
+
+        ok, reason = convertFlank(2, "R")
+        if not ok then return false, reason end
+    end
+
     return true
 end
 
@@ -639,9 +685,11 @@ term.setCursorPos(1, 1)
 print("HIVE WORKER 3.0 ONLINE")
 print("Persistent spiral-sector exploration enabled.")
 print("Sector size: " .. C.worker.width .. " x " .. C.worker.rows)
-print("Maximum sector radius: " .. C.worker.max_sector_radius)
+print("Maximum sector radius: " .. C.worker.max_sector_radius ..
+    " (Overdrive: " .. tostring(C.worker.overdrive_sector_radius) .. ")")
 print("BIOMASS mode converts only Spore/mycelium/sculk targets.")
 print("WORLD mode also converts configured natural terrain.")
+print("OVERDRIVE adds six-sided infection and an expanded patrol radius.")
 print("Carry black concrete / blackstone for visible infection.")
 print("Output chest LEFT. Fuel chest BEHIND.")
 print("Owner safety radius: " .. tostring(C.owner_safety.radius) .. " blocks.")
@@ -671,15 +719,19 @@ while not stopRequested do
     local sectorIndex = stats.nextSector
     local sectorX, sectorZ = spiralPosition(sectorIndex)
 
-    if math.abs(sectorX) > C.worker.max_sector_radius
-        or math.abs(sectorZ) > C.worker.max_sector_radius then
+    local activeRadius = H.getMode() == "OVERDRIVE"
+        and (C.worker.overdrive_sector_radius or C.worker.max_sector_radius)
+        or C.worker.max_sector_radius
+
+    if math.abs(sectorX) > activeRadius
+        or math.abs(sectorZ) > activeRadius then
 
         heartbeat("TERRITORY_LIMIT_REACHED")
         H.report(queenId, "TERRITORY_LIMIT_REACHED", {
             sectorIndex = sectorIndex,
             maxRadius = C.worker.max_sector_radius
         })
-        showStatus("Territory limit reached. Increase max_sector_radius in hive_config.lua.")
+        showStatus("Territory limit reached. Active radius: " .. tostring(activeRadius) .. ".")
         sleep(10)
     else
         local targetFuel = requiredFuel(sectorX, sectorZ)
@@ -689,7 +741,10 @@ while not stopRequested do
         end
 
         if not stopRequested then
-            local remaining = C.worker.cycle_delay
+            local cycleDelay = H.getMode() == "OVERDRIVE"
+                and (C.worker.overdrive_cycle_delay or 1)
+                or C.worker.cycle_delay
+            local remaining = cycleDelay
             heartbeat("DOCKED / WAITING")
             showStatus("Waiting before sector " .. tostring(stats.nextSector) .. ".")
             while remaining > 0 and not stopRequested do
