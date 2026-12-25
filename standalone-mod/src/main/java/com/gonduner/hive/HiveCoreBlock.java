@@ -12,7 +12,7 @@ public final class HiveCoreBlock extends Block {
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         HiveGrowth.pulseHostiles(level, pos, 2.0F, 4, 80);
-        HiveGrowth.spreadCore(level, pos, random, HiveConfig.CORE_SPREAD_CHANCE.get(), 2);
+        HiveGrowth.spreadCore(level, pos, random, HiveConfig.CORE_SPREAD_CHANCE.get(), 3);
         HiveGrowth.trySeedNest(level, pos, random);
         if (random.nextInt(3) == 0) HiveGrowth.growCable(level, pos, random);
     }
