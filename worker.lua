@@ -1,6 +1,6 @@
 -- HIVE WORKER
--- Bounded 6x4 patrol. Removes only configured Spore/sculk/mycelium blocks.
--- Returns to its starting point before docking and repeating.
+-- Expanding bounded patrol. Removes only configured Spore/sculk/mycelium blocks.
+-- Retraces its path, docks, deposits materials, and refuels from the rear chest.
 
 local C = require("hive_config")
 local H = require("hive_common")
@@ -18,9 +18,20 @@ if not H.openNetwork() then
     return
 end
 
+local stats = H.loadTable("worker_stats.txt", {
+    purged = 0,
+    width = C.worker.width,
+    rows = C.worker.rows,
+    cycles = 0
+})
+
+stats.purged = stats.purged or 0
+stats.width = math.max(C.worker.width, tonumber(stats.width) or C.worker.width)
+stats.rows = math.max(C.worker.rows, tonumber(stats.rows) or C.worker.rows)
+stats.cycles = stats.cycles or 0
+
 local path = {}
 local purgedThisRun = 0
-local totalPurged = H.loadTable("worker_stats.txt", { purged = 0 }).purged or 0
 local nextHeartbeat = 0
 local paused = false
 local stopRequested = false
@@ -68,10 +79,14 @@ local function moveForward()
         return false, "LOW_FUEL"
     end
 
-    local clear, blockedBy = H.clearFront(queenId)
+    local clear, clearedBlock = H.clearFront(queenId)
     if not clear then
-        H.report(queenId, "WORKER_BLOCKED", { block = blockedBy })
-        return false, "BLOCKED: " .. tostring(blockedBy)
+        H.report(queenId, "WORKER_BLOCKED", { block = clearedBlock })
+        return false, "BLOCKED: " .. tostring(clearedBlock)
+    end
+
+    if clearedBlock then
+        purgedThisRun = purgedThisRun + 1
     end
 
     local ok, reason = turtle.forward()
@@ -106,18 +121,24 @@ local function returnHome()
     return true
 end
 
-local function waitForFuel()
+local function requiredFuel(width, rows)
+    local outwardMoves = rows * (width - 1) + (rows - 1)
+    return math.max(C.worker.minimum_start_fuel,
+        outwardMoves * 2 + C.worker.reserve_fuel)
+end
+
+local function waitForFuel(target)
     while not stopRequested do
-        H.refuelFromInventory(C.worker.minimum_start_fuel)
-        H.refuelFromRearChest(C.worker.minimum_start_fuel)
+        H.refuelFromInventory(target)
+        H.refuelFromRearChest(target)
 
         local fuel = turtle.getFuelLevel()
-        if fuel == "unlimited" or fuel >= C.worker.minimum_start_fuel then
+        if fuel == "unlimited" or fuel >= target then
             return true
         end
 
         H.sendHeartbeat(queenId, role, "WAITING_FOR_FUEL")
-        H.report(queenId, "NEED_FUEL", { fuel = fuel })
+        H.report(queenId, "NEED_FUEL", { fuel = fuel, required = target })
         checkCommands()
         sleep(5)
     end
@@ -125,16 +146,16 @@ local function waitForFuel()
     return false
 end
 
-local function sweepSector()
+local function sweepSector(width, rows)
     path = {}
     purgedThisRun = 0
     local completed = true
     local reason = "SECTOR_COMPLETE"
 
-    H.sendHeartbeat(queenId, role, "EXPANDING_SECTOR")
+    H.sendHeartbeat(queenId, role, "EXPANDING_" .. width .. "x" .. rows)
 
-    for row = 1, C.worker.rows do
-        for column = 1, C.worker.width - 1 do
+    for row = 1, rows do
+        for column = 1, width - 1 do
             local ok, why = moveForward()
             if not ok then
                 completed = false
@@ -145,7 +166,7 @@ local function sweepSector()
 
         if not completed then break end
 
-        if row < C.worker.rows then
+        if row < rows then
             if row % 2 == 1 then
                 turnRight()
             else
@@ -174,14 +195,27 @@ local function sweepSector()
         H.refuelFromRearChest(C.worker.minimum_start_fuel)
     else
         H.report(queenId, "WORKER_STRANDED", {})
+        stopRequested = true
     end
 
-    totalPurged = totalPurged + purgedThisRun
-    H.saveTable("worker_stats.txt", { purged = totalPurged })
+    stats.purged = stats.purged + purgedThisRun
+    stats.cycles = stats.cycles + 1
+
+    -- Expand the next patrol rectangle only after a fully completed sweep.
+    if completed and returned then
+        stats.width = math.min(C.worker.max_width, width + C.worker.growth_step)
+        stats.rows = math.min(C.worker.max_rows, rows + C.worker.growth_step)
+    end
+
+    H.saveTable("worker_stats.txt", stats)
 
     H.report(queenId, "WORKER_CYCLE", {
         purgedThisRun = purgedThisRun,
-        totalPurged = totalPurged,
+        totalPurged = stats.purged,
+        width = width,
+        rows = rows,
+        nextWidth = stats.width,
+        nextRows = stats.rows,
         completed = completed,
         reason = reason,
         returned = returned
@@ -193,13 +227,18 @@ end
 term.clear()
 term.setCursorPos(1, 1)
 print("HIVE WORKER ONLINE")
-print("Sector: " .. C.worker.width .. " x " .. C.worker.rows)
-print("Purging: configured Spore / sculk targets only")
-print("Protected: ordinary blocks, ores, containers, unknown blocks")
+print("Initial sector: " .. C.worker.width .. " x " .. C.worker.rows)
+print("Growth limit: " .. C.worker.max_width .. " x " .. C.worker.max_rows)
+print("Only configured Spore/sculk targets are removed.")
+print("Unknown blocks and ordinary terrain are protected.")
 
 while not stopRequested do
-    if waitForFuel() then
-        sweepSector()
+    local width = stats.width
+    local rows = stats.rows
+    local fuelTarget = requiredFuel(width, rows)
+
+    if waitForFuel(fuelTarget) then
+        sweepSector(width, rows)
     end
 
     if not stopRequested then
