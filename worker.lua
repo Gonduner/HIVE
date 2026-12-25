@@ -104,7 +104,7 @@ end
 
 local lastOwnerHoldReason = nil
 
-local function waitForOwnerClearance()
+local function waitForOwnerClearance(extraRadius)
     if not C.owner_safety or not C.owner_safety.enabled then
         return true
     end
@@ -121,7 +121,7 @@ local function waitForOwnerClearance()
             return false
         end
 
-        local safe, reason = H.ownerClearance()
+        local safe, reason = H.ownerClearance(extraRadius)
         if safe then
             if lastOwnerHoldReason then
                 H.report(queenId, "OWNER_CLEARANCE_RESTORED", {
@@ -166,7 +166,9 @@ end
 
 local function moveForward(task)
     if not service(task) then return false, cycleReason end
-    if not waitForOwnerClearance() then return false, cycleReason end
+    if not waitForOwnerClearance(C.owner_safety.move_buffer or 1) then
+        return false, cycleReason
+    end
 
     if H.countSalvageSlots() >= C.worker.max_salvage_slots then
         return false, "INVENTORY_NEAR_FULL"
@@ -291,7 +293,7 @@ local function returnHome()
     showStatus("Retracing recorded route.")
 
     for i = #path, 1, -1 do
-        if not waitForOwnerClearance() then
+        if not waitForOwnerClearance(C.owner_safety.move_buffer or 1) then
             return false, cycleReason
         end
 
