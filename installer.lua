@@ -107,28 +107,24 @@ local function saveLocalKey(key)
     return true
 end
 
-local function generateKey()
-    local seed = os.getComputerID() * 982451653
-    if os.epoch then
-        seed = seed + (os.epoch("utc") % 2147483647)
-    else
-        seed = seed + os.time()
-    end
-    math.randomseed(seed)
 
-    local parts = {}
-    for _ = 1, 4 do
-        parts[#parts + 1] = string.format("%08x", math.random(0, 2147483647))
-    end
-    return table.concat(parts)
-end
 
 local key = readLocalKey()
 
 if #failed == 0 then
     if mode == "queen" then
         if not key then
-            key = generateKey()
+            print("Create a private HIVE pairing key with at least 32 characters.")
+            print("Use a unique random-looking string; do not reuse a password.")
+            write("New HIVE pairing key: ")
+            key = read()
+            key = string.gsub(key or "", "%s+", "")
+
+            if #key < 32 then
+                printError("Pairing key must contain at least 32 non-space characters.")
+                return
+            end
+
             if not saveLocalKey(key) then
                 printError("Could not write hive_secret.txt.")
                 return
@@ -138,16 +134,16 @@ if #failed == 0 then
         print("")
         print("HIVE PAIRING KEY (keep private):")
         print(key)
-        print("Enter this same key during every drone installation.")
+        print("Copy this to every drone installer. It is stored only in local hive_secret.txt.")
     elseif mode == "drone" then
         if not key then
-            print("Enter the HIVE pairing key printed by the Queen installer.")
+            print("Enter the HIVE pairing key created on the Queen.")
             write("Pairing key: ")
             key = read()
             key = string.gsub(key or "", "%s+", "")
 
-            if #key < 16 then
-                printError("Pairing key is too short. Installation incomplete.")
+            if #key < 32 then
+                printError("Pairing key must contain at least 32 non-space characters.")
                 return
             end
 
