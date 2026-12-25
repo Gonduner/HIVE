@@ -190,8 +190,30 @@ local function canonical(value, seen)
     return table.concat(parts)
 end
 
+local function nextSequence(path)
+    path = path or "hive_out_seq.txt"
+    local current = 0
+
+    if fs.exists(path) then
+        local handle = fs.open(path, "r")
+        if handle then
+            current = tonumber(handle.readAll()) or 0
+            handle.close()
+        end
+    end
+
+    current = current + 1
+    local handle = fs.open(path, "w")
+    if not handle then error("Cannot persist HIVE message sequence") end
+    handle.write(tostring(current))
+    handle.close()
+
+    return current
+end
+
 return {
     sha256 = function(message) return hex(sha256Raw(message)) end,
     hmac = hmacSha256,
-    canonical = canonical
+    canonical = canonical,
+    nextSequence = nextSequence
 }
