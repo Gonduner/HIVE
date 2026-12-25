@@ -54,6 +54,9 @@ public final class HiveConfig {
     public static final ModConfigSpec.IntValue NEST_STRUCTURE_CHANCE =
             BUILDER.comment("One carapace-rib growth roll per this many random ticks received by a Nest.")
                     .defineInRange("nestStructureChance", 18, 1, 1000);
+    public static final ModConfigSpec.IntValue REAPER_CHANCE =
+            BUILDER.comment("One Reaper for this many successful Nest spawn rolls; Reapers specialise in hunting Spore monsters.")
+                    .defineInRange("reaperChance", 5, 1, 100);
     public static final ModConfigSpec.IntValue BRUTE_CHANCE =
             BUILDER.comment("One Brute for this many successful Nest spawn rolls; remaining spawns are Crawlers.")
                     .defineInRange("bruteChance", 9, 1, 100);
