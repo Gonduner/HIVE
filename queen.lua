@@ -27,7 +27,7 @@ local NETWORK_KEY = loadNetworkKey()
 
 if not NETWORK_KEY then
     printError("HIVE: Missing or invalid hive_secret.txt.")
-    print("Run installer queen and keep the generated pairing key.")
+    print("Run installer queen and create a private 32+ character pairing key.")
     return
 end
 
