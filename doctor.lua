@@ -59,6 +59,18 @@ else
     warn("Rednet", "Not open yet; the HIVE program opens it during startup")
 end
 
+local cryptoOK, crypto = pcall(require, "hive_crypto")
+if cryptoOK and type(crypto) == "table" then
+    local ok, digest = pcall(crypto.sha256, "abc")
+    if ok and digest == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" then
+        pass("HIVE crypto", "SHA-256 self-test passed")
+    else
+        fail("HIVE crypto", "SHA-256 self-test failed")
+    end
+else
+    fail("HIVE crypto", "Could not load hive_crypto.lua")
+end
+
 if fs.exists("hive_secret.txt") then
     local handle = fs.open("hive_secret.txt", "r")
     local secret = handle and string.gsub(handle.readAll() or "", "%s+", "") or ""
