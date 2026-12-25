@@ -1,5 +1,6 @@
 {
   "block.hive.hive_biomass": "HIVE Biomass",
   "block.hive.hive_core": "HIVE Core",
+  "block.hive.hive_control_port": "HIVE Emergency Control Port",
   "itemGroup.hive": "HIVE"
 }
