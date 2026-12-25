@@ -13,8 +13,9 @@ This is a **release candidate**, not a certified production build. CI parses all
 - A central Queen maintains persistent drone records and a saved owner UUID.
 - The Queen assigns WORKER, BUILDER, SUPPLIER and SOLDIER roles.
 - A Worker explores a persistent square-spiral sequence of rectangular sectors.
-- In BIOMASS mode the Worker replaces whitelisted Spore/mycelium/sculk blocks with black HIVE blocks carried in its inventory.
+- In BIOMASS mode the Worker replaces whitelisted Spore/mycelium/sculk blocks with HIVE Biomass carried in its inventory.
 - In WORLD mode it additionally replaces a short, explicit list of natural terrain blocks.
+- The optional NeoForge companion mod adds real HIVE Biomass and HIVE Core blocks. Biomass spreads slowly; a Core spreads faster and can convert up to two adjacent targets during a successful growth tick.
 - OVERDRIVE mode converts all six faces around a patrol cell, also replaces configured natural terrain, uses shorter cycle pauses and expands the Worker sector limit from 4 to 8.
 - The optional RAID protocol automatically switches the colony into OVERDRIVE when the Player Detector confirms a non-owner player, then restores the previous infection mode after the threat clears.
 - Low, whitelisted vegetation (including Regions Unexplored sandy_grass) can be cleared as a movement obstruction.
@@ -31,8 +32,9 @@ This is a **release candidate**, not a certified production build. CI parses all
 This is not yet a completely self-sustaining or fully autonomous infection.
 
 - **No physical PvP attacks are enabled.** The Soldier is a detection/alert sentinel only. CC:Tweaked's turtle.attack() attacks an entity in front of the turtle but does not let Lua select an entity by UUID. HIVE therefore does not issue blind attacks that could hit the protected owner or another nearby entity.
-- The Worker converts blocks only where a turtle patrols. It does not create a new modded block with a natural spreading tick, and it cannot infect unloaded chunks by itself.
-- HIVE does not mine its own coal, craft replacement blocks, manufacture turtles, or replicate itself yet. Fuel and black palette blocks must be supplied.
+- The companion block spreads only inside loaded chunks and only into a strict allowlist of natural terrain and Spore biomass. It never replaces containers, block entities, ores, machines or unknown blocks.
+- Natural spread pauses within 24 blocks of every player, not only the owner. This is a conservative buffer, not a guarantee against lag or a player walking into an already infected area.
+- The companion mod does not infect unloaded chunks, and HIVE still does not mine its own coal, craft replacement blocks, manufacture turtles or replicate itself yet. Fuel and growth blocks must be supplied.
 - The Supplier only transfers approved fuel items between two chests. It is not a fuel generator.
 - The Builder currently makes a small starter relay node, not a complete megastructure or cable network.
 - Worker sector navigation is still local relative movement with a recorded return path, not GPS/world-coordinate mapping. GPS is used only for the owner-proximity check. Obstacles outside the allowlist stop a sector; complex caves, cliffs, fluids and moving ships are not safe test terrain.
@@ -70,7 +72,9 @@ Every Worker needs approved palette blocks in its inventory:
 - minecraft:blackstone
 - minecraft:polished_blackstone_bricks
 
-The first available block in that palette is used to replace a conversion target. Keep a stack of black palette material in each Worker. If it has none, it refuses to dig the target.
+The first available block in that palette is used to replace a conversion target. With the companion mod installed, stock Workers with `hive:hive_biomass` first so converted blocks can spread naturally. Vanilla black concrete/blackstone remain fallbacks. If a Worker has no palette block, it refuses to dig the target.
+
+The Builder prefers `hive:hive_core` when it is available. Cores are brighter, tougher growth anchors and are useful for starting an infection patch.
 
 ## Player whitelist and detection
 
@@ -153,7 +157,7 @@ Never commit hive_secret.txt, hive_memory.txt, backups or other local state file
 
 ## Installation
 
-See SERVER_DEPLOYMENT.md for the step-by-step installation, peripheral layout, configuration and operator commands.
+See SERVER_DEPLOYMENT.md for the step-by-step HIVE installation. See MOD_INSTALLATION.md for the optional-but-recommended NeoForge spreading-block companion mod.
 
 Short version:
 
@@ -174,6 +178,8 @@ startup.lua is installed on both types of device. After reboot, it starts queen.
 - hive_config.lua – release, roles, infection allowlists, palette, timing and safety configuration.
 - hive_crypto.lua – SHA-256, HMAC-SHA256, canonical serialization and persistent message sequence.
 - hive_raid.lua – tested Queen RAID escalation state machine.
+- companion-mod/ – NeoForge 1.21.1 mod source for HIVE Biomass and HIVE Core spreading blocks.
+- MOD_INSTALLATION.md – companion mod build and installation guide.
 - hive_common.lua – shared turtle API, Rednet authentication, inventory, conversion and safe control helpers.
 - queen.lua – central coordinator and command console.
 - drone.lua – turtle registration, role launch and emergency safe hold.
@@ -194,4 +200,4 @@ startup.lua is installed on both types of device. After reboot, it starts queen.
 
 ## Development status
 
-This project is maintained as a staged release. New combat, automated mining/crafting, replication, custom spreading blocks, chunk-aware territory mapping and large structures are not enabled until their safety and in-game behaviour are tested.
+This project is maintained as a staged release. The companion mod now adds a limited, player-buffered natural spreading block. Physical player combat, automated mining/crafting, turtle reproduction, chunk-aware territory mapping and large-scale autonomous construction remain unimplemented.
