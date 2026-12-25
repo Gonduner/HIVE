@@ -22,6 +22,10 @@ function H.isPurgeTarget(name)
     return type(name) == "string" and C.purge_blocks[name] == true
 end
 
+function H.isSoftClearTarget(name)
+    return type(name) == "string" and C.soft_clear_blocks[name] == true
+end
+
 function H.isContainer(name)
     return type(name) == "string" and C.container_blocks[name] == true
 end
@@ -72,6 +76,17 @@ function H.findEmptySlot()
         if turtle.getItemCount(slot) == 0 then return slot end
     end
     return nil
+end
+
+function H.countSalvageSlots()
+    local count = 0
+    for slot = 1, 16 do
+        local detail = turtle.getItemDetail(slot)
+        if detail and not H.isFuelItem(detail.name) and not H.isFloorBlock(detail.name) then
+            count = count + 1
+        end
+    end
+    return count
 end
 
 function H.findFloorSlot()
@@ -167,28 +182,44 @@ function H.refuelFromRearChest(target)
     return level == "unlimited" or level >= target
 end
 
--- The material chest must be directly to the turtle's left.
+-- Material chest directly to the turtle's left.
 -- Fuel and reserved floor-replacement blocks are never deposited.
 function H.depositToLeftChest()
     turtle.turnLeft()
 
     local exists, block = turtle.inspect()
-    local deposited = 0
+    local depositedItems = 0
 
     if exists and block and H.isContainer(block.name) then
         for slot = 1, 16 do
             local detail = turtle.getItemDetail(slot)
             if detail and not H.isFuelItem(detail.name) and not H.isFloorBlock(detail.name) then
+                local before = turtle.getItemCount(slot)
                 turtle.select(slot)
-                if turtle.drop() then
-                    deposited = deposited + 1
-                end
+                turtle.drop()
+                local after = turtle.getItemCount(slot)
+                depositedItems = depositedItems + (before - after)
             end
         end
+
+        local remaining = 0
+        for slot = 1, 16 do
+            local detail = turtle.getItemDetail(slot)
+            if detail and not H.isFuelItem(detail.name) and not H.isFloorBlock(detail.name) then
+                remaining = remaining + detail.count
+            end
+        end
+
+        turtle.turnRight()
+
+        if remaining > 0 then
+            return depositedItems, "CHEST_FULL_OR_ITEMS_REMAIN"
+        end
+        return depositedItems, "OK"
     end
 
     turtle.turnRight()
-    return deposited
+    return 0, "NO_OUTPUT_CHEST"
 end
 
 function H.placeBuildBlock(side)
@@ -226,27 +257,46 @@ end
 function H.clearFront(queenId)
     local exists, block = turtle.inspect()
     if not exists then return true, nil end
+    if not block then return false, "UNKNOWN_BLOCK" end
 
-    if not block or not H.isPurgeTarget(block.name) then
-        return false, block and block.name or "UNKNOWN_BLOCK"
+    if H.isPurgeTarget(block.name) then
+        local ok, reason = turtle.dig()
+        if not ok then
+            return false, (block.name or "UNKNOWN_BLOCK") .. ": " .. tostring(reason)
+        end
+
+        H.report(queenId, "PURGED_BLOCK", {
+            block = block.name,
+            surface = "FRONT"
+        })
+
+        sleep(C.worker.dig_delay)
+
+        if turtle.detect() then
+            return false, block.name .. " remains after digging"
+        end
+
+        return true, block.name
     end
 
-    local ok, reason = turtle.dig()
-    if not ok then
-        return false, (block.name or "UNKNOWN_BLOCK") .. ": " .. tostring(reason)
+    if H.isSoftClearTarget(block.name) then
+        local ok, reason = turtle.dig()
+        if not ok then
+            return false, (block.name or "UNKNOWN_PLANT") .. ": " .. tostring(reason)
+        end
+
+        H.report(queenId, "CLEARED_VEGETATION", { block = block.name })
+        sleep(C.worker.dig_delay)
+
+        if turtle.detect() then
+            return false, block.name .. " remains after clearing"
+        end
+
+        -- Return the plant name as a third result; it is not biomass.
+        return true, nil, block.name
     end
 
-    if queenId then
-        H.report(queenId, "PURGED_BLOCK", { block = block.name, surface = "FRONT" })
-    end
-
-    sleep(C.worker.dig_delay)
-
-    if turtle.detect() then
-        return false, block.name .. " remains after digging"
-    end
-
-    return true, block.name
+    return false, block.name
 end
 
 -- Replace an infected floor block immediately with a clean block.
@@ -282,7 +332,11 @@ function H.purgeCurrentFloor(queenId)
         return false, "FLOOR_REPLACEMENT_FAILED: " .. tostring(placeReason)
     end
 
-    H.report(queenId, "PURGED_BLOCK", { block = block.name, surface = "FLOOR" })
+    H.report(queenId, "PURGED_BLOCK", {
+        block = block.name,
+        surface = "FLOOR"
+    })
+
     return true, block.name
 end
 
@@ -297,7 +351,11 @@ function H.purgeCurrentCeiling(queenId)
         return false, block.name .. ": " .. tostring(reason)
     end
 
-    H.report(queenId, "PURGED_BLOCK", { block = block.name, surface = "CEILING" })
+    H.report(queenId, "PURGED_BLOCK", {
+        block = block.name,
+        surface = "CEILING"
+    })
+
     return true, block.name
 end
 
