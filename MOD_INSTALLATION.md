@@ -74,7 +74,9 @@ Use Blight near Spore biomass for a specialised anti-Spore front. Cable tendrils
 
 Growth uses Minecraft random ticks. It runs only in loaded chunks and never force-loads chunks. Spread is paused if any online player is within 24 blocks of the source or target block.
 
-The curated allowlist includes selected vanilla terrain and hard-coded spore: registry IDs. It never replaces block entities, fluids, ores, chests, machines or unknown blocks. Spore block IDs can differ between mod releases; verify the exact IDs in your installed build before relying on full conversion.
+The curated allowlist includes selected vanilla terrain and hard-coded Spore registry IDs. It never replaces block entities, fluids, ores, chests, machines or unknown blocks. Spore block IDs can differ between mod releases. Run `/hive spore audit` in-game: it reports how many configured IDs are registered and lists several missing IDs. It audits block IDs only; it does not prove that every Spore creature is targetable by HIVE AI.
+
+The four main natural growth profiles use defaults that can be changed in the generated server config at `<world>/serverconfig/hive-server.toml`. Lower chance denominators make growth more frequent; the values are random-tick probabilities, not seconds.
 
 The four main natural growth profiles are:
 
@@ -109,7 +111,7 @@ Operator fallback commands:
     /hive growth pause
     /hive growth resume
 
-Use one Control Port in this release; multiple ports are not coordinated.
+Use one Control Port in this release; multiple ports are not coordinated. The growth pause also disables Nest spawning and freezes existing Crawlers/Brutes. A redstone pause and a manual operator pause are saved independently, so an unpowered port cannot cancel `/hive growth pause`.
 
 ## Useful mod commands
 
@@ -117,6 +119,7 @@ Use one Control Port in this release; multiple ports are not coordinated.
     /hive owner clear
     /hive spawn crawler
     /hive infection list
+    /hive spore audit
     /hive growth status
 
 ## Safe first test

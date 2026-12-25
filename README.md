@@ -40,7 +40,7 @@ Crawlers and the heavier Brutes hunt hostile Monster entities as well as non-own
 
 Natural growth runs only in loaded chunks, uses Minecraft random ticks and never force-loads chunks. It pauses when a player is within 24 blocks of the source or destination. It will not replace block entities, fluids, ores, chests, machines or unknown blocks.
 
-The target allowlist includes selected vanilla soil/terrain blocks and a curated list of spore: block IDs. The target IDs are intentionally explicit: a block not in the list is not converted. Verify the list against the exact Spore build installed on your server.
+The target allowlist includes selected vanilla soil/terrain blocks and a curated list of Spore block IDs. The target IDs are intentionally explicit: a block not in the list is not converted. Run `/hive spore audit` in-game to compare the configured IDs with the block registry actually loaded by your installed modpack. This audits block IDs, not Spore entity AI/category compatibility.
 
 - Biomass: 1-in-8 spread roll, at most one adjacent conversion.
 - Core: 1-in-3 spread roll, at most two adjacent conversions.
@@ -87,6 +87,10 @@ The default patrol sector is 6 × 4 cells. Workers have a 4-sector patrol radius
 
 shutdown latches the software emergency stop for drones. For the Java infection, put a HIVE Emergency Control Port directly below the Queen computer and connect the Queen's default bottom redstone output. Without the port, use /hive growth pause from the server console as well.
 
+## Companion-mod tuning
+
+The NeoForge server config is generated in the world's `serverconfig` folder as `hive-server.toml`. It lets server operators adjust the player-safe radius, spread rolls for Biomass/Core/Blight/Cable, Nest budding/spawning/structure growth, Brute rarity, local brood population cap and territory-record limit. Smaller chance denominators mean faster growth. These probabilities are per Minecraft random tick, not seconds.
+
 ## Companion-mod operator commands
 
     /hive growth status
@@ -96,6 +100,7 @@ shutdown latches the software emergency stop for drones. For the Java infection,
     /hive owner clear
     /hive spawn crawler
     /hive infection list
+    /hive spore audit
 
 The growth pause, owner UUID and a bounded list of HIVE-active chunk coordinates are saved in the world data. Use /hive territory status and /hive territory list to inspect recorded spread. The map records chunks where natural growth has placed new HIVE material; it is not a full terrain scan or a chunk loader. Redstone Control Port power is synchronized with the saved pause state. A pause also freezes existing HIVE Crawlers/Brutes. Use one Control Port per world; multiple independent ports are not intended in this release.
 

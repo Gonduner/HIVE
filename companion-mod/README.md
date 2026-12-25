@@ -25,9 +25,11 @@ Until an owner is registered, HIVE creatures do not target players. The companio
 
 Growth uses random ticks in already-loaded chunks. It does not force-load chunks. New growth and nest spawning pause when any online player is within 24 blocks of the source or destination. Infection never replaces block entities, fluids, ores, chests, machines or unknown blocks.
 
-Blight targets the curated Spore ID allowlist only. Verify those IDs against the exact installed Spore build.
+Blight targets the curated Spore ID allowlist only. Run `/hive spore audit` to compare configured IDs with the loaded registry. It checks block IDs only, not Spore entity classification.
 
-The chunk territory record stores chunk coordinates where natural growth placed new HIVE material. It is not a full world scan and is not a chunk loader. The record is capped at 10,000 entries.
+The chunk territory record stores chunk coordinates where natural growth placed new HIVE material. It is not a full world scan and is not a chunk loader. The record is capped by the server config (default 10,000 entries).
+
+The server config is generated at `<world>/serverconfig/hive-server.toml`. It controls player-safe radius, infection chance denominators, Nest/Brute rates, brood population cap and territory-record cap. Lower chance denominators mean faster infection. Manual pause and Queen redstone pause are independent saved latches.
 
 ## Operator commands
 
@@ -40,6 +42,7 @@ The chunk territory record stores chunk coordinates where natural growth placed 
     /hive territory status
     /hive territory list
     /hive infection list
+    /hive spore audit
 
 A growth pause freezes existing Crawlers/Brutes as well as stopping spread and Nest production. Use one Control Port per world in this release. The world pause and protected owner are persisted.
 

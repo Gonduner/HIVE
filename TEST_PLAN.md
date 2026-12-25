@@ -15,7 +15,9 @@ This release contains two runtime systems. Passing CI proves syntax/unit tests a
 
 - [ ] Biomass converts only the configured natural and Spore allowlist.
 - [ ] Core spreads faster than Biomass and can bud a Nest.
+- [ ] Run `/hive spore audit`; confirm configured Spore IDs match the current modpack.
 - [ ] Blight converts verified Spore target IDs but does not convert dirt or ordinary terrain.
+- [ ] Change the generated server config and verify player radius and growth rates use the new values after restart.
 - [ ] Cable grows into adjacent air only when attached to a solid surface.
 - [ ] Cable does not grow through fluids, block entities or unloaded chunks.
 - [ ] Carapace can be placed, broken and recovered with the expected drop.
