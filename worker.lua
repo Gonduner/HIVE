@@ -226,6 +226,12 @@ local function convertFlank(turnCount, firstTurn)
 
     local ok, reason = convertFace("front")
 
+    -- If the Queen ordered a stop, keep the current heading and journal intact.
+    -- The later recovery routine will reverse the saved turns.
+    if not ok and stopRequested then
+        return false, reason or cycleReason
+    end
+
     -- Restore the original heading even when the flank was not infected.
     for _ = 1, turnCount do
         if not turnOut() then return false, cycleReason end
