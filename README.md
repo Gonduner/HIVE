@@ -20,8 +20,9 @@ The same JAR is also attached as a build artifact to each successful workflow ru
 - Every two minutes by default, the server searches for eligible terrain in already-loaded areas around active players.
 - It tries to establish one new seed per dimension per pass, at a configurable distance of 32–64 blocks from players.
 - Most seeds are HIVE Biomass; approximately one in twelve is a stronger HIVE Core.
-- Biomass and Core spread through an explicit allowlist of natural terrain and configured Spore biomass blocks.
-- Cores can grow Brood Nests. Nests grow cable tendrils and carapace ribs and produce Crawlers and rare Brutes.
+- Biomass spreads across eligible natural terrain; Cores adapt their output to the target: Blight against configured Spore blocks, Vein against common stone, and Biomass across other eligible ground.
+- Vein converts a curated list of common stone blocks only; ores, containers, machines, fluids and block entities are excluded.
+- Cores can grow Brood Nests. Nests expand an eight-sided carapace perimeter, grow cable tendrils and produce Crawlers and rare Brutes.
 - The world stores the protected owner UUID, pause state, already-seeded chunks and infected-growth chunk coordinates.
 
 This is a gradual infection prototype, not an instant world takeover. It only acts in loaded chunks; it never force-loads chunks. It does not seed within 24 blocks of any online player by default.
@@ -74,7 +75,7 @@ See [STANDALONE_HIVE.md](STANDALONE_HIVE.md) and [standalone-mod/README.md](stan
 
 ## Development status
 
-The standalone JAR compiles successfully through the branch's GitHub Actions workflow. The code includes multiple infection blocks, native Crawlers and Brutes, Nest-based reproduction, Ichor crafting, persistent territory tracking, configurable autonomous seeding and an emergency pause.
+The standalone JAR compiles successfully through the branch's GitHub Actions workflow and is stored in downloads/. The packaged JAR includes its NeoForge mod metadata. The code includes adaptive Biomass, Blight and Vein infection strains, native Crawlers and Brutes, expanding Nest structures, Ichor crafting, persistent territory tracking, configurable autonomous seeding and an emergency pause.
 
 Still future work: polished Blockbench models and animations, more creature types, mining/resource processing, large procedural industrial structures, broader Spore entity integration, and full in-game multiplayer/performance testing. The current natural seeder and random-tick growth need testing in your exact modpack before an unattended survival deployment.
 
