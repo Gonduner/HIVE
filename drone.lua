@@ -140,7 +140,8 @@ local function safeHold(queenId, role)
             and message.version == C.version
             and verifyMessage(message, sender) then
 
-            if message.type == "HIVE_RESUME" then
+            if message.type == "HIVE_RESUME"
+                or (message.type == "ACK" and message.emergencyStop == false) then
                 show("Emergency latch cleared. Re-registering.", role)
                 return
 
