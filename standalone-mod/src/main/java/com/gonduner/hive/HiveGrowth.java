@@ -76,6 +76,20 @@ final class HiveGrowth {
 
     static void spread(ServerLevel level, BlockPos source, RandomSource random,
                        int chanceDenominator, int maxTargets, Block resultBlock, boolean sporeOnly) {
+        spread(level, source, random, chanceDenominator, maxTargets, resultBlock, sporeOnly, false);
+    }
+
+    static void spreadCore(ServerLevel level, BlockPos source, RandomSource random,
+                           int chanceDenominator, int maxTargets) {
+        // A Core adapts to its opponent: Spore biomass becomes HIVE Blight;
+        // ordinary eligible terrain becomes the standard black Biomass strain.
+        spread(level, source, random, chanceDenominator, maxTargets,
+                HiveMod.HIVE_BIOMASS.get(), false, true);
+    }
+
+    private static void spread(ServerLevel level, BlockPos source, RandomSource random,
+                               int chanceDenominator, int maxTargets, Block resultBlock,
+                               boolean sporeOnly, boolean adaptAgainstSpore) {
         if (!isGrowthEnabled(level) || chanceDenominator < 1 || maxTargets < 1) return;
         if (random.nextInt(chanceDenominator) != 0) return;
         if (!isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
@@ -91,18 +105,24 @@ final class HiveGrowth {
             if (!isClearOfPlayers(level, targetPos, HiveConfig.PLAYER_SAFE_RADIUS.get())) continue;
 
             BlockState target = level.getBlockState(targetPos);
-            if (level.getBlockEntity(targetPos) != null) continue;
-            if (!isInfectionTarget(target, sporeOnly)) continue;
+            if (level.getBlockEntity(targetPos) != null || !isInfectionTarget(target, sporeOnly)) continue;
 
-            level.setBlockAndUpdate(targetPos, resultBlock.defaultBlockState());
-            HiveWorldState.get(level).recordChunk(level, targetPos);
-            converted++;
+            Block output = adaptAgainstSpore && isSporeTarget(target)
+                    ? HiveMod.HIVE_BLIGHT.get() : resultBlock;
+            if (level.setBlockAndUpdate(targetPos, output.defaultBlockState())) {
+                HiveWorldState.get(level).recordChunk(level, targetPos);
+                converted++;
+            }
         }
     }
 
     private static boolean isInfectionTarget(BlockState state, boolean sporeOnly) {
         if (state.isAir() || !state.getFluidState().isEmpty()) return false;
         if (!sporeOnly && NATURAL_TARGETS.contains(state.getBlock())) return true;
+        return isSporeTarget(state);
+    }
+
+    private static boolean isSporeTarget(BlockState state) {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return id != null && SPORE_TARGETS.contains(id.toString());
     }
@@ -140,8 +160,7 @@ final class HiveGrowth {
                 break;
             }
         }
-        if (attachedToSurface) {
-            level.setBlockAndUpdate(targetPos, HiveMod.HIVE_CABLE.get().defaultBlockState());
+        if (attachedToSurface && level.setBlockAndUpdate(targetPos, HiveMod.HIVE_CABLE.get().defaultBlockState())) {
             HiveWorldState.get(level).recordChunk(level, targetPos);
         }
     }
@@ -160,8 +179,9 @@ final class HiveGrowth {
         if (!level.getBlockState(targetPos).isAir() || !level.getFluidState(targetPos).isEmpty()) return;
         if (!level.getBlockState(supportPos).blocksMotion() || level.getBlockEntity(targetPos) != null) return;
 
-        level.setBlockAndUpdate(targetPos, HiveMod.HIVE_CARAPACE.get().defaultBlockState());
-        HiveWorldState.get(level).recordChunk(level, targetPos);
+        if (level.setBlockAndUpdate(targetPos, HiveMod.HIVE_CARAPACE.get().defaultBlockState())) {
+            HiveWorldState.get(level).recordChunk(level, targetPos);
+        }
     }
 
     static void trySeedNest(ServerLevel level, BlockPos source, RandomSource random) {
@@ -172,8 +192,9 @@ final class HiveGrowth {
         if (!level.getBlockState(nestPos).isAir() || !level.getFluidState(nestPos).isEmpty()
                 || level.getBlockEntity(nestPos) != null) return;
 
-        level.setBlockAndUpdate(nestPos, HiveMod.HIVE_NEST.get().defaultBlockState());
-        HiveWorldState.get(level).recordChunk(level, nestPos);
+        if (level.setBlockAndUpdate(nestPos, HiveMod.HIVE_NEST.get().defaultBlockState())) {
+            HiveWorldState.get(level).recordChunk(level, nestPos);
+        }
     }
 
     static void pulseHostiles(ServerLevel level, BlockPos source, float damage,
