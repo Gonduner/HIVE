@@ -122,6 +122,17 @@ local function saveState()
     return true
 end
 
+local function syncEmergencyRelay()
+    if not redstone or type(redstone.setOutput) ~= "function" then return false end
+    local side = C.emergency_control_side or "bottom"
+    local ok, err = pcall(redstone.setOutput, side, state.emergencyStop == true)
+    if not ok then
+        printError("HIVE: Could not set emergency relay output: " .. tostring(err))
+        return false
+    end
+    return true
+end
+
 local function countDrones()
     local total = 0
     for _ in pairs(state.drones) do total = total + 1 end
@@ -525,6 +536,7 @@ local function emergencyShutdown()
     state.emergencyStop = true
     state.lastEvent = "EMERGENCY_SHUTDOWN"
     saveState()
+    syncEmergencyRelay()
 
     broadcast({
         type = "HIVE_STOP",
@@ -540,6 +552,7 @@ local function resumeHive()
     state.emergencyStop = false
     state.lastEvent = "EMERGENCY_STOP_CLEARED"
     saveState()
+    syncEmergencyRelay()
 
     broadcast({
         type = "HIVE_RESUME",
@@ -706,6 +719,7 @@ if not rednet.isOpen() then
 end
 
 rednet.host(C.protocol, "HIVE_QUEEN")
+syncEmergencyRelay()
 saveState()
 
 print("HIVE QUEEN " .. C.release .. " ONLINE")
