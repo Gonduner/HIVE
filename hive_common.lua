@@ -226,7 +226,9 @@ function H.depositToLeftChest()
         local remaining = 0
         for slot = 1, 16 do
             local detail = turtle.getItemDetail(slot)
-            if detail and not H.isFuelItem(detail.name) and not H.isFloorBlock(detail.name) then
+            if detail and not H.isFuelItem(detail.name)
+                and not H.isFloorBlock(detail.name)
+                and not H.isToolItem(detail.name) then
                 remaining = remaining + detail.count
             end
         end
