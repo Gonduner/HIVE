@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.block.Block;
@@ -63,9 +64,9 @@ final class HiveGrowth {
     private HiveGrowth() {
     }
 
-    static boolean isSporeMob(Mob mob) {
-        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        return id != null && id.getNamespace().equals("spore") && mob.isAlive();
+    static boolean isSporeMob(LivingEntity entity) {
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        return id != null && id.getNamespace().equals("spore") && entity.isAlive();
     }
 
     static boolean isNaturalSeedTarget(BlockState state) {
