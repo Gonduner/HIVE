@@ -21,7 +21,7 @@ local function loadNetworkKey()
     handle.close()
 
     key = string.gsub(key or "", "%s+", "")
-    if #key < 16 then return nil end
+    if #key < 32 then return nil end
     return key
 end
 
