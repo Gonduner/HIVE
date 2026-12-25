@@ -9,12 +9,38 @@ local H = {
     roleChanged = false
 }
 
+local function loadNetworkKey()
+    if not fs.exists("hive_secret.txt") then return nil end
+
+    local handle = fs.open("hive_secret.txt", "r")
+    if not handle then return nil end
+
+    local key = handle.readAll()
+    handle.close()
+
+    key = string.gsub(key or "", "%s+", "")
+    if #key < 16 then return nil end
+    return key
+end
+
+H.networkKey = loadNetworkKey()
+
+function H.authenticate(message)
+    if type(message) ~= "table" or not H.networkKey then return false end
+    message.auth = H.networkKey
+    return true
+end
+
 local function safeString(value)
     if value == nil then return "nil" end
     return tostring(value)
 end
 
 function H.openNetwork()
+    if not H.networkKey then
+        return false, "Missing hive_secret.txt pairing key."
+    end
+
     peripheral.find("modem", rednet.open)
     return rednet.isOpen()
 end
@@ -184,7 +210,7 @@ function H.sendHeartbeat(queenId, role, task)
 
     H.lastHeartbeat = os.clock()
 
-    return rednet.send(queenId, {
+    local message = {
         type = "HEARTBEAT",
         version = C.version,
         release = C.release,
@@ -195,7 +221,10 @@ function H.sendHeartbeat(queenId, role, task)
         fuel = H.fuelLevel(),
         mode = H.getMode(),
         salvageSlots = H.countSalvageSlots()
-    }, C.protocol)
+    }
+
+    H.authenticate(message)
+    return rednet.send(queenId, message, C.protocol)
 end
 
 function H.report(queenId, event, details)
@@ -214,6 +243,7 @@ function H.report(queenId, event, details)
         end
     end
 
+    H.authenticate(message)
     return rednet.send(queenId, message, C.protocol)
 end
 
@@ -226,7 +256,8 @@ function H.processMessages(queenId)
         if not sender then break end
 
         if sender == queenId and type(message) == "table"
-            and message.version == C.version then
+            and message.version == C.version
+            and message.auth == H.networkKey then
 
             if message.type == "ACK" then
                 H.lastQueenAck = os.clock()
