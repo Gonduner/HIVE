@@ -21,6 +21,8 @@ if not H.openNetwork() then
 end
 
 local lastThreats = {}
+local infectionMode = "BIOMASS"
+local raidActive = false
 local ownerConfigured = false
 local ownerOnline = false
 local lastQueenAck = os.clock()
@@ -62,6 +64,8 @@ local function show(status, players)
     print("Queen: " .. tostring(queenId))
     print("Owner whitelist: " .. (ownerConfigured and "CONFIGURED" or "NOT CONFIGURED"))
     print("Owner online: " .. (ownerOnline and "YES" or "NO / UNKNOWN"))
+    print("Infection mode: " .. infectionMode)
+    print("RAID escalation: " .. (raidActive and "ACTIVE" or "STANDBY"))
     print("Threat status: " .. status)
     print("-----------------------------------")
 
@@ -100,7 +104,10 @@ while true do
 
         if message.type == "ACK" then
             lastQueenAck = os.clock()
-            if message.mode then H.setMode(message.mode) end
+            if message.mode then
+                H.setMode(message.mode)
+                infectionMode = message.mode
+            end
             if message.emergencyStop == true then
                 show("EMERGENCY STOP LATCHED - SAFE HOLD", {})
                 stopForQueen("EMERGENCY_SHUTDOWN_ACK")
@@ -130,6 +137,13 @@ while true do
                 lastThreats = key
                 show(ownerConfigured and (#players > 0 and "HOSTILE PLAYER DETECTED" or "AREA CLEAR")
                     or "OWNER NOT REGISTERED", players)
+            end
+
+        elseif message.type == "HIVE_MODE" then
+            if type(message.mode) == "string" then
+                infectionMode = message.mode
+                raidActive = message.raidActive == true
+                show("MODE UPDATE", lastThreats ~= "" and {{name=lastThreats}} or {})
             end
 
         elseif message.type == "HIVE_STOP" then
