@@ -1,7 +1,5 @@
 -- HIVE WORKER
--- Expanding bounded patrol. Removes only configured Spore/sculk/mycelium blocks.
--- Replaces infected floor blocks with clean blocks carried in its inventory.
--- Retraces its path, docks, deposits salvage, and refuels from the rear chest.
+-- Faster expanding patrol with vegetation clearing and automatic inventory-aware docking.
 
 local C = require("hive_config")
 local H = require("hive_common")
@@ -21,23 +19,48 @@ end
 
 local stats = H.loadTable("worker_stats.txt", {
     purged = 0,
+    vegetationCleared = 0,
     width = C.worker.width,
     rows = C.worker.rows,
     cycles = 0
 })
 
 stats.purged = stats.purged or 0
+stats.vegetationCleared = stats.vegetationCleared or 0
 stats.width = math.max(C.worker.width, tonumber(stats.width) or C.worker.width)
 stats.rows = math.max(C.worker.rows, tonumber(stats.rows) or C.worker.rows)
 stats.cycles = stats.cycles or 0
 
 local path = {}
 local purgedThisRun = 0
+local vegetationThisRun = 0
 local nextHeartbeat = 0
 local paused = false
 local stopRequested = false
+local currentTask = "STARTING"
+
+local function showStatus(extra)
+    term.setBackgroundColor(colors.black)
+    term.setTextColor(colors.white)
+    term.clear()
+    term.setCursorPos(1, 1)
+
+    print("========== HIVE WORKER ==========")
+    print("ID: " .. tostring(os.getComputerID()))
+    print("Queen: " .. tostring(queenId))
+    print("Task: " .. currentTask)
+    print("Sector: " .. tostring(stats.width) .. " x " .. tostring(stats.rows))
+    print("Purged this run: " .. tostring(purgedThisRun))
+    print("Total purged: " .. tostring(stats.purged))
+    print("Grass cleared total: " ..
+        tostring(stats.vegetationCleared + vegetationThisRun))
+    print("Fuel: " .. tostring(turtle.getFuelLevel()))
+    print("Salvage slots: " .. tostring(H.countSalvageSlots()))
+    if extra then print(extra) end
+end
 
 local function heartbeat(task)
+    currentTask = task
     if os.clock() >= nextHeartbeat then
         H.sendHeartbeat(queenId, role, task)
         nextHeartbeat = os.clock() + C.heartbeat_interval
@@ -54,11 +77,14 @@ end
 local function service(task)
     heartbeat(task)
     checkCommands()
+
     while paused and not stopRequested do
         heartbeat("PAUSED")
+        showStatus("Paused by Queen.")
         checkCommands()
         sleep(1)
     end
+
     return not stopRequested
 end
 
@@ -84,8 +110,15 @@ local function purgeCurrentCell()
     return true
 end
 
-local function moveForward()
-    if not service("PURGING") then return false, "STOPPED" end
+local function moveForward(row, column, width, rows)
+    if not service("PATROL " .. tostring(row) .. "/" .. tostring(rows) ..
+        " CELL " .. tostring(column) .. "/" .. tostring(width)) then
+        return false, "STOPPED"
+    end
+
+    if H.countSalvageSlots() >= C.worker.max_salvage_slots then
+        return false, "INVENTORY_NEAR_FULL"
+    end
 
     local fuel = turtle.getFuelLevel()
     if fuel ~= "unlimited" and fuel <= C.worker.reserve_fuel then
@@ -98,25 +131,33 @@ local function moveForward()
         return false, "BLOCKED: " .. tostring(cellReason)
     end
 
-    local clear, clearedBlock = H.clearFront(queenId)
+    local clear, clearedBlock, clearedPlant = H.clearFront(queenId)
     if not clear then
         H.report(queenId, "WORKER_BLOCKED", { block = clearedBlock })
         return false, "BLOCKED: " .. tostring(clearedBlock)
     end
 
-    if clearedBlock then purgedThisRun = purgedThisRun + 1 end
+    if clearedBlock then
+        purgedThisRun = purgedThisRun + 1
+    end
 
-    local ok, reason = turtle.forward()
-    if not ok then
+    if clearedPlant then
+        vegetationThisRun = vegetationThisRun + 1
+    end
+
+    local moved, reason = turtle.forward()
+    if not moved then
         return false, "MOVE_FAILED: " .. tostring(reason)
     end
 
     path[#path + 1] = "F"
+    showStatus("Patrol row " .. tostring(row) .. ", cell " .. tostring(column))
     return true
 end
 
 local function returnHome()
-    H.sendHeartbeat(queenId, role, "RETURNING_TO_BASE")
+    heartbeat("RETURNING_TO_BASE")
+    showStatus("Retracing recorded route.")
 
     for i = #path, 1, -1 do
         local action = path[i]
@@ -125,6 +166,7 @@ local function returnHome()
             local ok, reason = turtle.back()
             if not ok then
                 H.report(queenId, "RETURN_FAILED", { reason = tostring(reason) })
+                showStatus("RETURN FAILED: " .. tostring(reason))
                 return false
             end
         elseif action == "L" then
@@ -154,8 +196,9 @@ local function waitForFuel(target)
             return true
         end
 
-        H.sendHeartbeat(queenId, role, "WAITING_FOR_FUEL")
+        heartbeat("WAITING_FOR_FUEL")
         H.report(queenId, "NEED_FUEL", { fuel = fuel, required = target })
+        showStatus("Waiting for fuel in the rear chest.")
         checkCommands()
         sleep(5)
     end
@@ -163,17 +206,42 @@ local function waitForFuel(target)
     return false
 end
 
+local function dockAndUnload()
+    heartbeat("DOCKING / UNLOADING")
+    local deposited, outputStatus = H.depositToLeftChest()
+
+    if outputStatus == "NO_OUTPUT_CHEST" then
+        H.report(queenId, "OUTPUT_CHEST_MISSING", {
+            itemsDeposited = deposited
+        })
+    elseif outputStatus == "CHEST_FULL_OR_ITEMS_REMAIN" then
+        H.report(queenId, "OUTPUT_CHEST_FULL", {
+            itemsDeposited = deposited
+        })
+    else
+        H.report(queenId, "OUTPUT_UNLOADED", {
+            itemsDeposited = deposited
+        })
+    end
+
+    H.refuelFromRearChest(C.worker.minimum_start_fuel)
+    showStatus("Docked. Deposited " .. tostring(deposited) ..
+        " items. Output: " .. tostring(outputStatus))
+end
+
 local function sweepSector(width, rows)
     path = {}
     purgedThisRun = 0
+    vegetationThisRun = 0
     local completed = true
     local reason = "SECTOR_COMPLETE"
 
-    H.sendHeartbeat(queenId, role, "EXPANDING_" .. width .. "x" .. rows)
+    heartbeat("EXPANDING_" .. tostring(width) .. "x" .. tostring(rows))
+    showStatus("Starting new patrol sector.")
 
     for row = 1, rows do
         for column = 1, width - 1 do
-            local ok, why = moveForward()
+            local ok, why = moveForward(row, column, width, rows)
             if not ok then
                 completed = false
                 reason = why
@@ -190,7 +258,7 @@ local function sweepSector(width, rows)
                 turnLeft()
             end
 
-            local ok, why = moveForward()
+            local ok, why = moveForward(row + 1, 0, width, rows)
             if not ok then
                 completed = false
                 reason = why
@@ -205,7 +273,6 @@ local function sweepSector(width, rows)
         end
     end
 
-    -- Clean the final tile before leaving the sector.
     if completed then
         local cellOK, cellReason = purgeCurrentCell()
         if not cellOK then
@@ -217,17 +284,19 @@ local function sweepSector(width, rows)
     local returned = returnHome()
 
     if returned then
-        H.depositToLeftChest()
-        H.refuelFromRearChest(C.worker.minimum_start_fuel)
+        dockAndUnload()
     else
         H.report(queenId, "WORKER_STRANDED", {})
+        showStatus("EMERGENCY: unable to return to base.")
         stopRequested = true
     end
 
     stats.purged = stats.purged + purgedThisRun
+    stats.vegetationCleared = stats.vegetationCleared + vegetationThisRun
     stats.cycles = stats.cycles + 1
 
-    if completed and returned then
+    -- Expand after a complete sweep, or after an early inventory return.
+    if returned and (completed or reason == "INVENTORY_NEAR_FULL") then
         stats.width = math.min(C.worker.max_width, width + C.worker.growth_step)
         stats.rows = math.min(C.worker.max_rows, rows + C.worker.growth_step)
     end
@@ -236,6 +305,7 @@ local function sweepSector(width, rows)
 
     H.report(queenId, "WORKER_CYCLE", {
         purgedThisRun = purgedThisRun,
+        vegetationCleared = vegetationThisRun,
         totalPurged = stats.purged,
         width = width,
         rows = rows,
@@ -246,17 +316,18 @@ local function sweepSector(width, rows)
         returned = returned
     })
 
+    showStatus("Cycle ended: " .. tostring(reason))
     return returned
 end
 
 term.clear()
 term.setCursorPos(1, 1)
 print("HIVE WORKER ONLINE")
-print("Initial sector: " .. C.worker.width .. " x " .. C.worker.rows)
-print("Growth limit: " .. C.worker.max_width .. " x " .. C.worker.max_rows)
-print("Removes configured Spore/sculk targets at front, floor, and ceiling.")
-print("Floor targets are replaced with clean blocks from turtle inventory.")
-print("Unknown blocks and ordinary terrain are protected.")
+print("Vegetation clearing enabled for approved low plants.")
+print("Spore/sculk biomass purge enabled.")
+print("Output chest: directly LEFT at the starting dock.")
+print("Fuel chest: directly BEHIND the starting dock.")
+sleep(2)
 
 while not stopRequested do
     local width = stats.width
@@ -268,7 +339,9 @@ while not stopRequested do
     end
 
     if not stopRequested then
-        H.sendHeartbeat(queenId, role, "DOCKED / WAITING")
+        heartbeat("DOCKED / WAITING")
+        showStatus("Waiting " .. tostring(C.worker.cycle_delay) ..
+            "s before next sweep.")
         sleep(C.worker.cycle_delay)
     end
 end
