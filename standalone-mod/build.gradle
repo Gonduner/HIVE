@@ -101,7 +101,7 @@ tasks.register('decodeHiveTextures') {
                     if (style == 'siegebreaker') {
                         boolean coreGlow = x >= 27 && x <= 37 && y >= 10 && y <= 22
                         boolean cable = (x + y * 3) % 11 < 2
-                        boolean armourPlate = (x / 8 + y / 6) % 2 == 0
+                        boolean armourPlate = (Math.floorDiv(x, 8) + Math.floorDiv(y, 6)) % 2 == 0
                         if (coreGlow) { r = 255; g = 28 + noise; b = 5 }
                         else if (cable) { r = 125 + noise * 2; g = 8; b = 14 }
                         else if (armourPlate) { r = 28 + noise; g = 12 + noise / 3; b = 16 + noise / 3 }
