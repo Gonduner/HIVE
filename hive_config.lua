@@ -86,6 +86,21 @@ C.container_blocks = {
     ["minecraft:barrel"] = true
 }
 
+-- Clean vanilla blocks used to replace infected floor blocks.
+-- These are kept in the Worker inventory and are not deposited as salvage.
+C.floor_priority = {
+    "minecraft:polished_blackstone_bricks",
+    "minecraft:blackstone",
+    "minecraft:deepslate_bricks",
+    "minecraft:polished_deepslate",
+    "minecraft:deepslate_tiles",
+    "minecraft:deepslate",
+    "minecraft:basalt",
+    "minecraft:polished_basalt",
+    "minecraft:stone_bricks",
+    "minecraft:stone"
+}
+
 C.build_priority = {
     "minecraft:polished_blackstone_bricks",
     "minecraft:blackstone",
