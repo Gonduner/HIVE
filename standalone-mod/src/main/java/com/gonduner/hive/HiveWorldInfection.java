@@ -35,6 +35,7 @@ public final class HiveWorldInfection {
         if (players.isEmpty()) return;
 
         HiveWorldState worldState = HiveWorldState.get(level);
+        if (worldState.isSeedingPaused()) return;
         if (!worldState.canTrackMoreSeededChunks() && !worldState.canTrackMoreSiegeChunks()) return;
 
         int maximumSeeds = HiveConfig.WORLD_SEEDS_PER_CYCLE.get();

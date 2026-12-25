@@ -2,7 +2,9 @@ package com.gonduner.hive;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 import net.minecraft.core.BlockPos;
@@ -24,6 +26,7 @@ public final class HiveWorldState extends SavedData {
             new Factory<>(HiveWorldState::new, HiveWorldState::load, DataFixTypes.LEVEL);
 
     private boolean growthPaused;
+    private boolean seedingPaused;
     private boolean redstoneStop;
     private String ownerUuid = "";
     private final Set<String> infectedChunks = new TreeSet<>();
@@ -31,6 +34,11 @@ public final class HiveWorldState extends SavedData {
     private final Set<String> siegeSeededChunks = new TreeSet<>();
     private final Set<String> reclaimedColonySites = new TreeSet<>();
     private final Set<String> colonyOutposts = new TreeSet<>();
+    private final Map<String, String> whitelist = new TreeMap<>();
+    private final Map<String, ProtectionWard> protectionWards = new TreeMap<>();
+
+    public record WhitelistEntry(String uuid, String name) {}
+    public record ProtectionWard(String dimension, int x, int y, int z, String ownerUuid, String ownerName) {}
 
     public static HiveWorldState get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, DATA_NAME);
@@ -43,6 +51,7 @@ public final class HiveWorldState extends SavedData {
     public static HiveWorldState load(CompoundTag tag, HolderLookup.Provider registries) {
         HiveWorldState state = new HiveWorldState();
         state.growthPaused = tag.getBoolean("GrowthPaused");
+        state.seedingPaused = tag.getBoolean("SeedingPaused");
         state.redstoneStop = tag.getBoolean("RedstoneStop");
         state.ownerUuid = tag.getString("OwnerUUID");
         readStringSet(tag, "InfectedChunks", state.infectedChunks);
@@ -50,6 +59,25 @@ public final class HiveWorldState extends SavedData {
         readStringSet(tag, "SiegeSeededChunks", state.siegeSeededChunks);
         readStringSet(tag, "ReclaimedColonySites", state.reclaimedColonySites);
         readStringSet(tag, "ColonyOutposts", state.colonyOutposts);
+
+        ListTag whitelistTags = tag.getList("Whitelist", Tag.TAG_COMPOUND);
+        for (Tag entry : whitelistTags) {
+            if (!(entry instanceof CompoundTag value)) continue;
+            String uuid = value.getString("UUID");
+            String name = value.getString("Name");
+            if (!uuid.isBlank()) state.whitelist.put(uuid, name.isBlank() ? uuid : name);
+        }
+
+        ListTag wardTags = tag.getList("ProtectionWards", Tag.TAG_COMPOUND);
+        for (Tag entry : wardTags) {
+            if (!(entry instanceof CompoundTag value)) continue;
+            String dimension = value.getString("Dimension");
+            String owner = value.getString("OwnerUUID");
+            if (dimension.isBlank() || owner.isBlank()) continue;
+            ProtectionWard ward = new ProtectionWard(dimension, value.getInt("X"), value.getInt("Y"),
+                    value.getInt("Z"), owner, value.getString("OwnerName"));
+            state.protectionWards.put(wardKey(dimension, ward.x(), ward.y(), ward.z()), ward);
+        }
         return state;
     }
 
@@ -63,6 +91,7 @@ public final class HiveWorldState extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putBoolean("GrowthPaused", growthPaused);
+        tag.putBoolean("SeedingPaused", seedingPaused);
         tag.putBoolean("RedstoneStop", redstoneStop);
         tag.putString("OwnerUUID", ownerUuid);
         writeStringSet(tag, "InfectedChunks", infectedChunks);
@@ -70,6 +99,34 @@ public final class HiveWorldState extends SavedData {
         writeStringSet(tag, "SiegeSeededChunks", siegeSeededChunks);
         writeStringSet(tag, "ReclaimedColonySites", reclaimedColonySites);
         writeStringSet(tag, "ColonyOutposts", colonyOutposts);
+
+        ListTag whitelistTags = new ListTag();
+        for (Map.Entry<String, String> entry : whitelist.entrySet()) {
+            CompoundTag value = new CompoundTag();
+            value.putString("UUID", entry.getKey());
+            value.putString("Name", entry.getValue());
+            whitelistTags.add(value);
+        }
+        if (!ownerUuid.isBlank() && !whitelist.containsKey(ownerUuid)) {
+            CompoundTag legacyOwner = new CompoundTag();
+            legacyOwner.putString("UUID", ownerUuid);
+            legacyOwner.putString("Name", "legacy owner");
+            whitelistTags.add(legacyOwner);
+        }
+        tag.put("Whitelist", whitelistTags);
+
+        ListTag wardTags = new ListTag();
+        for (ProtectionWard ward : protectionWards.values()) {
+            CompoundTag value = new CompoundTag();
+            value.putString("Dimension", ward.dimension());
+            value.putInt("X", ward.x());
+            value.putInt("Y", ward.y());
+            value.putInt("Z", ward.z());
+            value.putString("OwnerUUID", ward.ownerUuid());
+            value.putString("OwnerName", ward.ownerName());
+            wardTags.add(value);
+        }
+        tag.put("ProtectionWards", wardTags);
         return tag;
     }
 
@@ -86,6 +143,15 @@ public final class HiveWorldState extends SavedData {
             setDirty();
         }
     }
+
+    public boolean isSeedingPaused() { return seedingPaused; }
+    public void setSeedingPaused(boolean paused) {
+        if (seedingPaused != paused) {
+            seedingPaused = paused;
+            setDirty();
+        }
+    }
+
     public void setRedstoneStop(boolean stopped) {
         if (redstoneStop != stopped) {
             redstoneStop = stopped;
@@ -101,6 +167,109 @@ public final class HiveWorldState extends SavedData {
             ownerUuid = next;
             setDirty();
         }
+    }
+
+    public boolean addWhitelistedPlayer(String uuid, String name) {
+        if (uuid == null || uuid.isBlank()) return false;
+        String displayName = name == null || name.isBlank() ? uuid : name;
+        String previous = whitelist.put(uuid, displayName);
+        if (!displayName.equals(previous)) setDirty();
+        return previous == null;
+    }
+
+    public boolean removeWhitelistedPlayer(String uuid) {
+        if (uuid == null || uuid.isBlank()) return false;
+        boolean removed = whitelist.remove(uuid) != null;
+        if (ownerUuid.equals(uuid)) {
+            ownerUuid = "";
+            removed = true;
+        }
+        if (removed) setDirty();
+        return removed;
+    }
+
+    public void clearWhitelist() {
+        if (!whitelist.isEmpty() || !ownerUuid.isBlank()) {
+            whitelist.clear();
+            ownerUuid = "";
+            setDirty();
+        }
+    }
+
+    public boolean isWhitelisted(ServerPlayer player) {
+        String uuid = player.getStringUUID();
+        return ownerUuid.equals(uuid) || whitelist.containsKey(uuid);
+    }
+
+    public List<WhitelistEntry> getWhitelistEntries() {
+        List<WhitelistEntry> entries = new ArrayList<>();
+        for (Map.Entry<String, String> entry : whitelist.entrySet()) {
+            entries.add(new WhitelistEntry(entry.getKey(), entry.getValue()));
+        }
+        if (!ownerUuid.isBlank() && !whitelist.containsKey(ownerUuid)) {
+            entries.add(new WhitelistEntry(ownerUuid, "legacy owner"));
+        }
+        return entries;
+    }
+
+    private static String wardKey(String dimension, int x, int y, int z) {
+        return dimension + "|" + x + "|" + y + "|" + z;
+    }
+
+    public boolean registerProtectionWard(ServerLevel level, BlockPos pos, ServerPlayer owner) {
+        String dimension = level.dimension().location().toString();
+        String key = wardKey(dimension, pos.getX(), pos.getY(), pos.getZ());
+        if (protectionWards.containsKey(key)
+                || protectionWards.size() >= HiveConfig.MAX_PROTECTION_WARDS.get()) return false;
+        ProtectionWard ward = new ProtectionWard(dimension, pos.getX(), pos.getY(), pos.getZ(),
+                owner.getStringUUID(), owner.getGameProfile().getName());
+        protectionWards.put(key, ward);
+        setDirty();
+        return true;
+    }
+
+    public void removeProtectionWard(ServerLevel level, BlockPos pos) {
+        String key = wardKey(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ());
+        if (protectionWards.remove(key) != null) setDirty();
+    }
+
+    public ProtectionWard getProtectionWard(ServerLevel level, BlockPos pos) {
+        return protectionWards.get(wardKey(level.dimension().location().toString(),
+                pos.getX(), pos.getY(), pos.getZ()));
+    }
+
+    public List<ProtectionWard> getProtectionWards() {
+        return new ArrayList<>(protectionWards.values());
+    }
+
+    public int getProtectionWardCount() { return protectionWards.size(); }
+
+    /** The ward protects the anchor's chunk and the eight chunks surrounding it. */
+    public boolean isWardProtected(ServerLevel level, BlockPos pos) {
+        String dimension = level.dimension().location().toString();
+        int chunkX = pos.getX() >> 4;
+        int chunkZ = pos.getZ() >> 4;
+        for (ProtectionWard ward : protectionWards.values()) {
+            if (!ward.dimension().equals(dimension)) continue;
+            if (Math.abs(chunkX - (ward.x() >> 4)) <= 1
+                    && Math.abs(chunkZ - (ward.z() >> 4)) <= 1) return true;
+        }
+        return false;
+    }
+
+    public boolean isProtected(ServerPlayer player) {
+        return isWhitelisted(player) || isWardProtected(player.serverLevel(), player.blockPosition());
+    }
+
+    public static boolean isProtected(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) return true;
+        return get(serverPlayer.serverLevel()).isProtected(serverPlayer);
+    }
+
+    /** Players are hostile by default; only the UUID whitelist and Nullfield areas are safe. */
+    public static boolean isHostilePlayer(net.minecraft.world.entity.LivingEntity entity) {
+        if (!(entity instanceof ServerPlayer serverPlayer)) return false;
+        return !get(serverPlayer.serverLevel()).isProtected(serverPlayer);
     }
 
     private static String chunkKey(ServerLevel level, BlockPos pos) {
@@ -165,10 +334,8 @@ public final class HiveWorldState extends SavedData {
             String[] parts = key.split("\\|", 4);
             if (parts.length != 4) continue;
             try {
-                positions.add(new BlockPos(
-                        Integer.parseInt(parts[1]),
-                        Integer.parseInt(parts[2]),
-                        Integer.parseInt(parts[3])));
+                positions.add(new BlockPos(Integer.parseInt(parts[1]),
+                        Integer.parseInt(parts[2]), Integer.parseInt(parts[3])));
             } catch (NumberFormatException ignored) {
                 // Ignore invalid legacy/corrupt site entries.
             }
@@ -186,20 +353,5 @@ public final class HiveWorldState extends SavedData {
 
     public void markColonyOutpost(ServerLevel level, String mindUuid) {
         if (colonyOutposts.add(colonyOutpostKey(level, mindUuid))) setDirty();
-    }
-
-    public boolean isProtected(ServerPlayer player) {
-        return ownerUuid.isBlank() || ownerUuid.equals(player.getStringUUID());
-    }
-
-    public static boolean isProtected(Player player) {
-        if (!(player instanceof ServerPlayer serverPlayer)) return true;
-        return get(serverPlayer.serverLevel()).isProtected(serverPlayer);
-    }
-
-    public static boolean isHostilePlayer(net.minecraft.world.entity.LivingEntity entity) {
-        if (!(entity instanceof ServerPlayer serverPlayer)) return false;
-        HiveWorldState state = get(serverPlayer.serverLevel());
-        return !state.ownerUuid.isBlank() && !state.isProtected(serverPlayer);
     }
 }

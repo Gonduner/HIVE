@@ -16,6 +16,7 @@ public final class HiveNestBlock extends Block {
         if (!HiveGrowth.isGrowthEnabled(level)) return;
 
         HiveGrowth.growNestStructure(level, pos, random);
+        HiveGrowth.trySeedBastion(level, pos, random);
         if (random.nextInt(5) == 0) HiveGrowth.growCable(level, pos, random);
 
         AABB siegeArea = new AABB(pos).inflate(48.0D);

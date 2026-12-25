@@ -216,6 +216,7 @@ final class HiveGrowth {
     }
 
     static boolean isClearOfPlayers(ServerLevel level, BlockPos pos, int radius) {
+        if (HiveWorldState.get(level).isWardProtected(level, pos)) return false;
         AABB safetyBox = new AABB(pos).inflate(radius);
         return level.getEntitiesOfClass(ServerPlayer.class, safetyBox).isEmpty();
     }
@@ -393,7 +394,8 @@ final class HiveGrowth {
 
     static void pulseSporeHostiles(ServerLevel level, BlockPos source, float damage,
                                    int radius, int witherTicks) {
-        if (!isGrowthEnabled(level) || damage <= 0.0F || radius < 1) return;
+        if (!isGrowthEnabled(level) || damage <= 0.0F || radius < 1
+                || HiveWorldState.get(level).isWardProtected(level, source)) return;
         AABB area = new AABB(source).inflate(radius);
         for (Mob mob : level.getEntitiesOfClass(Mob.class, area)) {
             if (!isSporeMob(mob)) continue;
@@ -408,10 +410,12 @@ final class HiveGrowth {
 
     static void pulseHostiles(ServerLevel level, BlockPos source, float damage,
                               int radius, int witherTicks) {
-        if (!isGrowthEnabled(level) || damage <= 0.0F || radius < 1) return;
+        if (!isGrowthEnabled(level) || damage <= 0.0F || radius < 1
+                || HiveWorldState.get(level).isWardProtected(level, source)) return;
         AABB area = new AABB(source).inflate(radius);
         for (Mob mob : level.getEntitiesOfClass(Mob.class, area)) {
-            if (!mob.isAlive() || mob instanceof HiveCrawlerEntity) continue;
+            if (!mob.isAlive() || mob instanceof HiveCrawlerEntity
+                    || HiveWorldState.get(level).isWardProtected(level, mob.blockPosition())) continue;
             if (mob.getType().getCategory() != MobCategory.MONSTER) continue;
 
             double dx = mob.getX() - (source.getX() + 0.5D);
@@ -420,6 +424,55 @@ final class HiveGrowth {
             if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
             mob.hurt(level.damageSources().magic(), damage);
             if (mob.isAlive()) mob.addEffect(new MobEffectInstance(MobEffects.WITHER, witherTicks, 0));
+        }
+    }
+
+    static void trySeedSpire(ServerLevel level, BlockPos source, RandomSource random) {
+        if (!isGrowthEnabled(level) || random.nextInt(160) != 0
+                || !isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
+        BlockPos targetPos = source.above();
+        if (!level.hasChunkAt(targetPos) || !isClearOfPlayers(level, targetPos, HiveConfig.PLAYER_SAFE_RADIUS.get())
+                || !level.getBlockState(targetPos).isAir() || !level.getFluidState(targetPos).isEmpty()
+                || level.getBlockEntity(targetPos) != null) return;
+        if (level.setBlockAndUpdate(targetPos, HiveMod.HIVE_SPIRE.get().defaultBlockState())) {
+            HiveWorldState.get(level).recordChunk(level, targetPos);
+        }
+    }
+
+    static void trySeedBastion(ServerLevel level, BlockPos source, RandomSource random) {
+        if (!isGrowthEnabled(level) || random.nextInt(240) != 0
+                || !isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
+        Direction[] directions = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+        Direction direction = directions[random.nextInt(directions.length)];
+        BlockPos targetPos = source.relative(direction);
+        BlockPos supportPos = targetPos.below();
+        if (!level.hasChunkAt(targetPos) || !level.hasChunkAt(supportPos)
+                || !isClearOfPlayers(level, targetPos, HiveConfig.PLAYER_SAFE_RADIUS.get())
+                || !level.getBlockState(targetPos).isAir() || !level.getFluidState(targetPos).isEmpty()
+                || !level.getBlockState(supportPos).blocksMotion()
+                || level.getBlockEntity(targetPos) != null) return;
+        if (level.setBlockAndUpdate(targetPos, HiveMod.HIVE_BASTION.get().defaultBlockState())) {
+            HiveWorldState.get(level).recordChunk(level, targetPos);
+        }
+    }
+
+    static void growSpire(ServerLevel level, BlockPos source, RandomSource random) {
+        if (!isGrowthEnabled(level) || random.nextInt(6) != 0
+                || !isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
+        int segments = 0;
+        BlockPos cursor = source;
+        while (segments < 8 && level.hasChunkAt(cursor)
+                && level.getBlockState(cursor).is(HiveMod.HIVE_SPIRE.get())) {
+            segments++;
+            cursor = cursor.below();
+        }
+        if (segments >= 8) return;
+        BlockPos targetPos = source.above();
+        if (!level.hasChunkAt(targetPos) || !isClearOfPlayers(level, targetPos, HiveConfig.PLAYER_SAFE_RADIUS.get())
+                || !level.getBlockState(targetPos).isAir() || !level.getFluidState(targetPos).isEmpty()
+                || level.getBlockEntity(targetPos) != null) return;
+        if (level.setBlockAndUpdate(targetPos, HiveMod.HIVE_SPIRE.get().defaultBlockState())) {
+            HiveWorldState.get(level).recordChunk(level, targetPos);
         }
     }
 }

@@ -17,6 +17,7 @@ public final class HiveCoreBlock extends Block {
                 1, HiveConfig.CORE_SIEGE_CHANCE.get());
         HiveGrowth.spreadCore(level, pos, random, HiveConfig.CORE_SPREAD_CHANCE.get(), 3);
         HiveGrowth.trySeedNest(level, pos, random);
+        HiveGrowth.trySeedSpire(level, pos, random);
         if (random.nextInt(3) == 0) HiveGrowth.growCable(level, pos, random);
     }
 }
