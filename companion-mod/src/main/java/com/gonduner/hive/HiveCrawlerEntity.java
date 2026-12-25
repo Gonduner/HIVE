@@ -5,6 +5,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -45,8 +47,9 @@ public class HiveCrawlerEntity extends Monster {
                 this, Player.class, 10, true, false,
                 player -> HiveWorldState.isHostilePlayer(player)));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(
-                this, Monster.class, 10, true, false,
-                monster -> monster != this && !(monster instanceof HiveCrawlerEntity)));
+                this, Mob.class, 10, true, false,
+                mob -> mob != this && !(mob instanceof HiveCrawlerEntity)
+                        && mob.getType().getCategory() == MobCategory.MONSTER));
     }
 
     @Override

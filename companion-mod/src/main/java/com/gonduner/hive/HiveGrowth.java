@@ -13,15 +13,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 final class HiveGrowth {
-    static final int PLAYER_SAFE_RADIUS = 24;
-
     private static final Set<Block> NATURAL_TARGETS = Set.of(
             Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.COARSE_DIRT, Blocks.ROOTED_DIRT,
             Blocks.PODZOL, Blocks.MYCELIUM, Blocks.SAND, Blocks.RED_SAND,
@@ -74,7 +73,7 @@ final class HiveGrowth {
                        int chanceDenominator, int maxTargets, Block resultBlock, boolean sporeOnly) {
         if (!isGrowthEnabled(level) || chanceDenominator < 1 || maxTargets < 1) return;
         if (random.nextInt(chanceDenominator) != 0) return;
-        if (!isClearOfPlayers(level, source, PLAYER_SAFE_RADIUS)) return;
+        if (!isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
 
         List<Direction> directions = new ArrayList<>(List.of(Direction.values()));
         int attempts = Math.min(maxTargets, directions.size());
@@ -84,7 +83,7 @@ final class HiveGrowth {
             Direction direction = directions.remove(random.nextInt(directions.size()));
             BlockPos targetPos = source.relative(direction);
             if (!level.hasChunkAt(targetPos)) continue;
-            if (!isClearOfPlayers(level, targetPos, PLAYER_SAFE_RADIUS)) continue;
+            if (!isClearOfPlayers(level, targetPos, HiveConfig.PLAYER_SAFE_RADIUS.get())) continue;
 
             BlockState target = level.getBlockState(targetPos);
             if (level.getBlockEntity(targetPos) != null) continue;
@@ -103,14 +102,27 @@ final class HiveGrowth {
         return id != null && SPORE_TARGETS.contains(id.toString());
     }
 
+    static int sporeTargetCount() {
+        return SPORE_TARGETS.size();
+    }
+
+    static List<String> missingSporeTargets() {
+        List<String> missing = new ArrayList<>();
+        for (String id : SPORE_TARGETS) {
+            if (BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)) == Blocks.AIR) missing.add(id);
+        }
+        missing.sort(String::compareTo);
+        return missing;
+    }
+
     static void growCable(ServerLevel level, BlockPos source, RandomSource random) {
-        if (!isGrowthEnabled(level) || random.nextInt(7) != 0) return;
-        if (!isClearOfPlayers(level, source, PLAYER_SAFE_RADIUS)) return;
+        if (!isGrowthEnabled(level) || random.nextInt(HiveConfig.CABLE_SPREAD_CHANCE.get()) != 0) return;
+        if (!isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
 
         List<Direction> directions = new ArrayList<>(List.of(Direction.values()));
         Direction direction = directions.get(random.nextInt(directions.size()));
         BlockPos targetPos = source.relative(direction);
-        if (!level.hasChunkAt(targetPos) || !isClearOfPlayers(level, targetPos, PLAYER_SAFE_RADIUS)) return;
+        if (!level.hasChunkAt(targetPos) || !isClearOfPlayers(level, targetPos, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
         if (!level.getBlockState(targetPos).isAir() || !level.getFluidState(targetPos).isEmpty()) return;
         if (level.getBlockEntity(targetPos) != null) return;
 
@@ -131,8 +143,8 @@ final class HiveGrowth {
     }
 
     static void growNestStructure(ServerLevel level, BlockPos source, RandomSource random) {
-        if (!isGrowthEnabled(level) || random.nextInt(18) != 0) return;
-        if (!isClearOfPlayers(level, source, PLAYER_SAFE_RADIUS)) return;
+        if (!isGrowthEnabled(level) || random.nextInt(HiveConfig.NEST_STRUCTURE_CHANCE.get()) != 0) return;
+        if (!isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
 
         Direction[] horizontal = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
         Direction direction = horizontal[random.nextInt(horizontal.length)];
@@ -140,7 +152,7 @@ final class HiveGrowth {
         BlockPos supportPos = targetPos.below();
 
         if (!level.hasChunkAt(targetPos) || !level.hasChunkAt(supportPos)) return;
-        if (!isClearOfPlayers(level, targetPos, PLAYER_SAFE_RADIUS)) return;
+        if (!isClearOfPlayers(level, targetPos, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
         if (!level.getBlockState(targetPos).isAir() || !level.getFluidState(targetPos).isEmpty()) return;
         if (!level.getBlockState(supportPos).blocksMotion() || level.getBlockEntity(targetPos) != null) return;
 
@@ -149,10 +161,10 @@ final class HiveGrowth {
     }
 
     static void trySeedNest(ServerLevel level, BlockPos source, RandomSource random) {
-        if (!isGrowthEnabled(level) || random.nextInt(96) != 0) return;
+        if (!isGrowthEnabled(level) || random.nextInt(HiveConfig.NEST_BUD_CHANCE.get()) != 0) return;
         BlockPos nestPos = source.above();
-        if (!level.hasChunkAt(nestPos) || !isClearOfPlayers(level, source, PLAYER_SAFE_RADIUS)
-                || !isClearOfPlayers(level, nestPos, PLAYER_SAFE_RADIUS)) return;
+        if (!level.hasChunkAt(nestPos) || !isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())
+                || !isClearOfPlayers(level, nestPos, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
         if (!level.getBlockState(nestPos).isAir() || !level.getFluidState(nestPos).isEmpty()
                 || level.getBlockEntity(nestPos) != null) return;
 
@@ -164,16 +176,16 @@ final class HiveGrowth {
                               int radius, int witherTicks) {
         if (!isGrowthEnabled(level) || damage <= 0.0F || radius < 1) return;
         AABB area = new AABB(source).inflate(radius);
-        for (Monster monster : level.getEntitiesOfClass(Monster.class, area)) {
-            if (!monster.isAlive() || monster instanceof HiveCrawlerEntity) continue;
-            double dx = monster.getX() - (source.getX() + 0.5D);
-            double dy = monster.getY() - (source.getY() + 0.5D);
-            double dz = monster.getZ() - (source.getZ() + 0.5D);
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, area)) {
+            if (!mob.isAlive() || mob instanceof HiveCrawlerEntity) continue;
+            if (mob.getType().getCategory() != MobCategory.MONSTER) continue;
+
+            double dx = mob.getX() - (source.getX() + 0.5D);
+            double dy = mob.getY() - (source.getY() + 0.5D);
+            double dz = mob.getZ() - (source.getZ() + 0.5D);
             if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
-            monster.hurt(level.damageSources().magic(), damage);
-            if (monster.isAlive()) {
-                monster.addEffect(new MobEffectInstance(MobEffects.WITHER, witherTicks, 0));
-            }
+            mob.hurt(level.damageSources().magic(), damage);
+            if (mob.isAlive()) mob.addEffect(new MobEffectInstance(MobEffects.WITHER, witherTicks, 0));
         }
     }
 }

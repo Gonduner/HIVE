@@ -16,6 +16,8 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModLoadingContext;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -88,6 +90,7 @@ public final class HiveMod {
                     }).build());
 
     public HiveMod(IEventBus modEventBus) {
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, HiveConfig.SPEC);
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         CREATIVE_TABS.register(modEventBus);
@@ -162,7 +165,7 @@ public final class HiveMod {
                             HiveWorldState state = HiveWorldState.get(context.getSource().getServer());
                             context.getSource().sendSuccess(() -> Component.literal(
                                     "HIVE has recorded " + state.getInfectedChunkCount()
-                                            + " infected/active chunk coordinates (maximum 10,000)."), false);
+                                            + " growth-activity chunk coordinates."), false);
                             return state.getInfectedChunkCount();
                         }))
                         .then(Commands.literal("list").executes(context -> {
@@ -173,6 +176,20 @@ public final class HiveMod {
                                     "Recorded chunks (" + count + "/" + chunks.size() + "): "
                                             + (preview.isEmpty() ? "none" : preview)), false);
                             return count;
+                        })))
+                .then(Commands.literal("spore")
+                        .then(Commands.literal("audit").executes(context -> {
+                            List<String> missing = HiveGrowth.missingSporeTargets();
+                            int total = HiveGrowth.sporeTargetCount();
+                            int found = total - missing.size();
+                            context.getSource().sendSuccess(() -> Component.literal(
+                                    "Spore target audit: " + found + "/" + total + " configured block IDs are registered."), false);
+                            if (!missing.isEmpty()) {
+                                String preview = String.join(", ", missing.subList(0, Math.min(12, missing.size())));
+                                context.getSource().sendSuccess(() -> Component.literal(
+                                        "Missing IDs (first 12): " + preview), false);
+                            }
+                            return found;
                         })))
                 .then(Commands.literal("infection")
                         .then(Commands.literal("list").executes(context -> {

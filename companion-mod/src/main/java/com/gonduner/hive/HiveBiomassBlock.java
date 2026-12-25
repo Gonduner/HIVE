@@ -7,14 +7,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class HiveBiomassBlock extends Block {
-    public HiveBiomassBlock(Properties properties) {
-        super(properties);
-    }
+    public HiveBiomassBlock(Properties properties) { super(properties); }
 
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         HiveGrowth.pulseHostiles(level, pos, 1.0F, 2, 40);
-        HiveGrowth.spread(level, pos, random, 8, 1, HiveMod.HIVE_BIOMASS.get(), false);
+        HiveGrowth.spread(level, pos, random, HiveConfig.BIOMASS_SPREAD_CHANCE.get(),
+                1, HiveMod.HIVE_BIOMASS.get(), false);
         if (random.nextInt(5) == 0) HiveGrowth.growCable(level, pos, random);
     }
 }

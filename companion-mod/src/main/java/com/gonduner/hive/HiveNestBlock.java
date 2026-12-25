@@ -17,23 +17,24 @@ public final class HiveNestBlock extends Block {
         HiveGrowth.growNestStructure(level, pos, random);
         if (random.nextInt(5) == 0) HiveGrowth.growCable(level, pos, random);
 
-        if (random.nextInt(12) != 0) return;
-        if (!HiveGrowth.isClearOfPlayers(level, pos, HiveGrowth.PLAYER_SAFE_RADIUS)) return;
+        if (random.nextInt(HiveConfig.NEST_SPAWN_CHANCE.get()) != 0) return;
+        if (!HiveGrowth.isClearOfPlayers(level, pos, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
 
         AABB territory = new AABB(pos).inflate(20.0D);
-        if (level.getEntitiesOfClass(HiveCrawlerEntity.class, territory).size() >= 3) return;
+        if (level.getEntitiesOfClass(HiveCrawlerEntity.class, territory).size()
+                >= HiveConfig.MAX_ORGANISMS_PER_NEST.get()) return;
 
         BlockPos spawnPos = pos.above();
         if (!level.hasChunkAt(spawnPos) || !level.getBlockState(spawnPos).isAir()
                 || !level.getFluidState(spawnPos).isEmpty()) return;
 
-        // A brood occasionally produces a heavier Brute instead of a standard Crawler.
-        HiveCrawlerEntity organism = random.nextInt(9) == 0
+        HiveCrawlerEntity organism = random.nextInt(HiveConfig.BRUTE_CHANCE.get()) == 0
                 ? HiveEntities.HIVE_BRUTE.get().create(level)
                 : HiveEntities.HIVE_CRAWLER.get().create(level);
         if (organism == null) return;
         organism.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D,
                 random.nextFloat() * 360.0F, 0.0F);
+        organism.restrictTo(pos, 24);
         level.addFreshEntity(organism);
     }
 }

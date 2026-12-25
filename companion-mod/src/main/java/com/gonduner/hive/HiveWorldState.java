@@ -18,10 +18,6 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.saveddata.SavedData;
 
-/**
- * Overworld-owned persistent colony state shared by all HIVE dimensions.
- * The CC:Tweaked Queen's whitelist remains a separate record.
- */
 public final class HiveWorldState extends SavedData {
     private static final String DATA_NAME = "hive_world_state";
     private static final Factory<HiveWorldState> FACTORY =
@@ -60,9 +56,7 @@ public final class HiveWorldState extends SavedData {
         return tag;
     }
 
-    public boolean isGrowthPaused() {
-        return growthPaused;
-    }
+    public boolean isGrowthPaused() { return growthPaused; }
 
     public void setGrowthPaused(boolean paused) {
         if (growthPaused != paused) {
@@ -71,9 +65,7 @@ public final class HiveWorldState extends SavedData {
         }
     }
 
-    public String getOwnerUuid() {
-        return ownerUuid;
-    }
+    public String getOwnerUuid() { return ownerUuid; }
 
     public void setOwnerUuid(String uuid) {
         String next = uuid == null ? "" : uuid;
@@ -84,23 +76,17 @@ public final class HiveWorldState extends SavedData {
     }
 
     public void recordChunk(ServerLevel level, BlockPos pos) {
-        if (infectedChunks.size() >= 10000) return;
+        if (infectedChunks.size() >= HiveConfig.MAX_TRACKED_CHUNKS.get()) return;
         String key = level.dimension().location() + ":" + (pos.getX() >> 4) + "," + (pos.getZ() >> 4);
         if (infectedChunks.add(key)) setDirty();
     }
 
-    public int getInfectedChunkCount() {
-        return infectedChunks.size();
-    }
+    public int getInfectedChunkCount() { return infectedChunks.size(); }
 
     public List<String> getInfectedChunks() {
         return new ArrayList<>(infectedChunks);
     }
 
-    /**
-     * Until an operator explicitly registers the owner, native HIVE creatures
-     * treat every player as protected.
-     */
     public boolean isProtected(ServerPlayer player) {
         return ownerUuid.isBlank() || ownerUuid.equals(player.getStringUUID());
     }
