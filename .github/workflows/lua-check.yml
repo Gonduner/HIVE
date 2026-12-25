@@ -32,3 +32,6 @@ jobs:
 
       - name: Run HIVE shared-library tests
         run: lua5.2 tests/common_test.lua
+
+      - name: Run HIVE RAID state tests
+        run: lua5.2 tests/raid_test.lua
