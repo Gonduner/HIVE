@@ -24,6 +24,7 @@ public final class HiveWorldState extends SavedData {
             new Factory<>(HiveWorldState::new, HiveWorldState::load, DataFixTypes.LEVEL);
 
     private boolean growthPaused;
+    private boolean redstoneStop;
     private String ownerUuid = "";
     private final Set<String> infectedChunks = new TreeSet<>();
 
@@ -38,6 +39,7 @@ public final class HiveWorldState extends SavedData {
     public static HiveWorldState load(CompoundTag tag, HolderLookup.Provider registries) {
         HiveWorldState state = new HiveWorldState();
         state.growthPaused = tag.getBoolean("GrowthPaused");
+        state.redstoneStop = tag.getBoolean("RedstoneStop");
         state.ownerUuid = tag.getString("OwnerUUID");
         ListTag chunks = tag.getList("InfectedChunks", Tag.TAG_STRING);
         for (Tag entry : chunks) {
@@ -49,6 +51,7 @@ public final class HiveWorldState extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putBoolean("GrowthPaused", growthPaused);
+        tag.putBoolean("RedstoneStop", redstoneStop);
         tag.putString("OwnerUUID", ownerUuid);
         ListTag chunks = new ListTag();
         for (String chunk : infectedChunks) chunks.add(StringTag.valueOf(chunk));
@@ -56,7 +59,7 @@ public final class HiveWorldState extends SavedData {
         return tag;
     }
 
-    public boolean isGrowthPaused() { return growthPaused; }
+    public boolean isGrowthPaused() { return growthPaused || redstoneStop; }
 
     public void setGrowthPaused(boolean paused) {
         if (growthPaused != paused) {
@@ -64,6 +67,16 @@ public final class HiveWorldState extends SavedData {
             setDirty();
         }
     }
+
+    /** Independent Queen redstone latch; manual operator pause is not overwritten by an unpowered port. */
+    public void setRedstoneStop(boolean stopped) {
+        if (redstoneStop != stopped) {
+            redstoneStop = stopped;
+            setDirty();
+        }
+    }
+
+    public boolean isRedstoneStopped() { return redstoneStop; }
 
     public String getOwnerUuid() { return ownerUuid; }
 
