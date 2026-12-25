@@ -1,0 +1,124 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+def textureSourceDir = layout.projectDirectory.dir("texture-source").asFile
+def generatedTextureDir = layout.buildDirectory.dir("generated/hiveTextures")
+
+tasks.register('decodeHiveTextures') {
+    inputs.dir(textureSourceDir)
+    outputs.dir(generatedTextureDir)
+
+    doLast {
+        def outputRoot = generatedTextureDir.get().asFile
+        def blockTextureDir = new File(outputRoot, "assets/hive/textures/block")
+        def entityTextureDir = new File(outputRoot, "assets/hive/textures/entity")
+        blockTextureDir.mkdirs()
+        entityTextureDir.mkdirs()
+
+        fileTree(textureSourceDir).matching {
+            include("*.png.b64")
+        }.each { source ->
+            def imageName = source.name.substring(0, source.name.length() - 4)
+            def output = new File(blockTextureDir, imageName)
+            output.bytes = java.util.Base64.getDecoder().decode(source.getText('UTF-8').trim())
+        }
+
+        // Deterministic generated pixel textures keep this source-only project self-contained.
+        def writePattern = { File output, int width, int height, String style ->
+            output.parentFile.mkdirs()
+            def image = new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int noise = (x * 37 + y * 61 + x * y * 13) & 31
+                    int r = 8 + noise / 4
+                    int g = 8 + noise / 5
+                    int b = 10 + noise / 4
+                    boolean vein = ((x * 3 + y * 5 + (x * y) % 7) % 17) < 2
+                    if (style == 'blight' && vein) { r = 105 + noise * 3; g = 12 + noise / 2; b = 32 + noise }
+                    if (style == 'cable') {
+                        boolean stripe = (x + y * 2) % 7 < 2
+                        if (stripe) { r = 108 + noise * 2; g = 14; b = 20 + noise }
+                        else { r = 5; g = 6; b = 8 }
+                    }
+                    if (style == 'nest') {
+                        int dx = x - width / 2
+                        int dy = y - height / 2
+                        boolean ring = Math.abs(dx * dx + dy * dy - (width * width / 7)) < width
+                        if (ring) { r = 150 + noise * 2; g = 22 + noise; b = 18 + noise }
+                    }
+                    if (style == 'carapace') {
+                        boolean seam = x % 8 == 0 || y % 8 == 0
+                        if (seam) { r = 58 + noise; g = 9 + noise / 3; b = 13 + noise / 2 }
+                        else { r = 13 + noise; g = 14 + noise; b = 18 + noise }
+                    }
+                    if (style == 'crawler' || style == 'brute') {
+                        boolean eye = ((x == 7 || x == 12) && y >= 4 && y <= 7) || (style == 'brute' && (x == 49 || x == 54) && y >= 4 && y <= 8)
+                        boolean stripe = y == 15 || y == 16 || (x + y) % (style == 'brute' ? 13 : 19) == 0
+                        if (eye) { r = 255; g = 20; b = 8 }
+                        else if (stripe) { r = style == 'brute' ? 175 : 130; g = 10; b = 17 }
+                        else { r = 12 + noise; g = 10 + noise / 2; b = 14 + noise / 2 }
+                    }
+                    int argb = (255 << 24) | (Math.min(255, r) << 16) | (Math.min(255, g) << 8) | Math.min(255, b)
+                    image.setRGB(x, y, argb)
+                }
+            }
+            javax.imageio.ImageIO.write(image, 'png', output)
+        }
+
+        writePattern(new File(blockTextureDir, "hive_blight.png"), 16, 16, "blight")
+        writePattern(new File(blockTextureDir, "hive_cable.png"), 16, 16, "cable")
+        writePattern(new File(blockTextureDir, "hive_nest.png"), 16, 16, "nest")
+        writePattern(new File(blockTextureDir, "hive_carapace.png"), 16, 16, "carapace")
+        writePattern(new File(entityTextureDir, "hive_crawler.png"), 64, 32, "crawler")
+        writePattern(new File(entityTextureDir, "hive_brute.png"), 64, 32, "brute")
+    }
+}
+
+sourceSets.main.resources.srcDir(generatedTextureDir)
+
+tasks.named('processResources') {
+    dependsOn tasks.named('decodeHiveTextures')
+}
+
+tasks.named('jar') {
+    archiveClassifier = ''
+}

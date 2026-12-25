@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="Gonduner"
+description='''
+HIVE is a standalone techno-organic world infection for Minecraft 1.21.1.
+It seeds itself in explored terrain, spreads through eligible blocks, grows cable tendrils and brood nests,
+and produces native HIVE organisms. It does not require CC:Tweaked, turtles or a Queen computer.
+'''
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="[${neo_version},)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"

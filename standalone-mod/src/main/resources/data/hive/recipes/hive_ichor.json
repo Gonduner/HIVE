@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["B B", " I ", "B B"],
+  "key": {
+    "B": {"item": "hive:hive_biomass"},
+    "I": {"item": "minecraft:iron_ingot"}
+  },
+  "result": {"id": "hive:hive_ichor", "count": 1}
+}
