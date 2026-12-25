@@ -128,18 +128,19 @@ Set up four GPS host computers in each dimension where Workers will operate:
 2. Keep the four host computers and the Queen/Worker area loaded while HIVE is operating.
 3. Put the GPS hosts in a three-dimensional constellation. Do not place all four in the same flat plane. Use a spread-out tetrahedron around/above the colony, within modem communication range.
 4. Read the Minecraft block coordinates of each GPS computer.
-5. On each host computer, run the matching command with that computer's own coordinates:
+5. On each dedicated GPS computer, install the persistent host startup program:
 
-       gps host X Y Z
+       wget https://raw.githubusercontent.com/Gonduner/HIVE/main/gps_host.lua startup.lua
+       reboot
 
-   Example only (replace these with each GPS computer's real block coordinates):
+   On first boot it asks for that computer's own X, Y and Z block coordinates, saves them locally, and starts the built-in GPS host service. On later reboots it starts the service automatically. Do not use this GPS-host startup file on the Queen or a turtle; it replaces that computer's normal startup program.
 
-       gps host 100 80 100
-
-6. Leave each GPS host running. A host computer is occupied by its GPS service while it is running.
+6. Keep each GPS host running and loaded. A GPS host computer is occupied by its GPS service while it is running.
 7. At the Worker, run:
 
        gps locate 2 false
+
+   It should return three coordinates. If it returns nil or times out, check modem range, host geometry, dimension and chunk loading.
 
    It should return three coordinates. If it returns nil or times out, check modem range, host geometry, dimension and chunk loading.
 
