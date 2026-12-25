@@ -24,8 +24,12 @@ end
 
 local function safeToBuild()
     local command = H.processMessages(queenId)
-    if command == "STOP" or command == "ROLE_CHANGED" then return false end
-    if not H.checkQueenLease() then return false end
+    if command == "STOP" or command == "ROLE_CHANGED" then
+        return false, "QUEEN_STOPPED_OR_ROLE_CHANGED"
+    end
+    if not H.checkQueenLease() then return false, "QUEEN_LINK_LOST" end
+    local clear, reason = H.ownerClearance()
+    if not clear then return false, "OWNER_SAFETY_HOLD: " .. tostring(reason) end
     return true
 end
 
@@ -37,7 +41,8 @@ local function directionClear(turns)
 end
 
 local function placeDirection(turns)
-    if not safeToBuild() then return false, "QUEEN_STOPPED" end
+    local permitted, permitReason = safeToBuild()
+    if not permitted then return false, permitReason end
 
     for _ = 1, turns do turtle.turnRight() end
     local ok, reason = H.placeBuildBlock()
@@ -100,10 +105,8 @@ local function buildNode()
 
     -- Upper walls: left, back, right. The front stays open and two blocks high.
     for _, turns in ipairs({ 3, 2, 1 }) do
-        if not safeToBuild() then
-            turtle.down()
-            return false, "QUEEN_STOPPED"
-        end
+        local permitted, permitReason = safeToBuild()
+        if not permitted then return false, permitReason end
         local placed, reason = placeDirection(turns)
         if not placed then
             turtle.down()
