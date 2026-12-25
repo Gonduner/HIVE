@@ -95,7 +95,7 @@ local function readLocalKey()
     if not handle then return nil end
     local key = string.gsub(handle.readAll() or "", "%s+", "")
     handle.close()
-    if #key < 16 then return nil end
+    if #key < 32 then return nil end
     return key
 end
 
