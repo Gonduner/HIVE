@@ -13,7 +13,9 @@ public final class HiveCoreBlock extends Block {
 
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        // A core is a growth anchor: it rolls more often and can convert two neighbours.
+        // A core is a growth anchor: it rolls more often, spreads faster,
+        // and projects a stronger corruption field against hostile monsters.
+        HiveGrowth.pulseHostiles(level, pos, 2.0F, 4, 80);
         HiveGrowth.spread(level, pos, random, 3, 2);
     }
 }
