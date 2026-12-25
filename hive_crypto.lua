@@ -190,6 +190,33 @@ local function canonical(value, seen)
     return table.concat(parts)
 end
 
+local function acceptSequence(senderId, sequence)
+    if type(senderId) ~= "number" or type(sequence) ~= "number"
+        or sequence < 1 or sequence ~= math.floor(sequence) then
+        return false
+    end
+
+    local path = "hive_in_seq_" .. tostring(senderId) .. ".txt"
+    local current = 0
+
+    if fs.exists(path) then
+        local handle = fs.open(path, "r")
+        if handle then
+            current = tonumber(handle.readAll()) or 0
+            handle.close()
+        end
+    end
+
+    if sequence <= current then return false end
+
+    local handle = fs.open(path, "w")
+    if not handle then error("Cannot persist HIVE inbound sequence") end
+    handle.write(tostring(sequence))
+    handle.close()
+
+    return true
+end
+
 local function nextSequence(path)
     path = path or "hive_out_seq.txt"
     local current = 0
@@ -215,5 +242,6 @@ return {
     sha256 = function(message) return hex(sha256Raw(message)) end,
     hmac = hmacSha256,
     canonical = canonical,
-    nextSequence = nextSequence
+    nextSequence = nextSequence,
+    acceptSequence = acceptSequence
 }
