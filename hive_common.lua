@@ -8,6 +8,7 @@ local H = {
     lastHeartbeat = 0,
     emergency = false,
     roleChanged = false,
+    recoveryRequested = false,
     lastSequences = {},
     ownerState = {
         configured = false,
@@ -327,12 +328,20 @@ function H.processMessages(queenId)
             elseif message.type == "HIVE_RESUME" then
                 H.emergency = false
                 H.lastQueenAck = os.clock()
+
+            elseif message.type == "HIVE_RECOVER" then
+                H.recoveryRequested = true
+                result = "RECOVER"
             end
         end
     end
 
     if H.emergency then return "STOP" end
     if H.roleChanged then return "ROLE_CHANGED" end
+    if H.recoveryRequested then
+        H.recoveryRequested = false
+        return "RECOVER"
+    end
     return result
 end
 
