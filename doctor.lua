@@ -75,7 +75,7 @@ if fs.exists("hive_secret.txt") then
     local handle = fs.open("hive_secret.txt", "r")
     local secret = handle and string.gsub(handle.readAll() or "", "%s+", "") or ""
     if handle then handle.close() end
-    if #secret >= 16 then
+    if #secret >= 32 then
         pass("Local pairing key", "Present; not stored in GitHub")
     else
         fail("Local pairing key", "Too short or empty")
@@ -97,7 +97,6 @@ local required = {
 }
 
 if turtle then
-    required[#required + 1] = "hive_crypto.lua"
     required[#required + 1] = "hive_common.lua"
     required[#required + 1] = "drone.lua"
     required[#required + 1] = "worker.lua"
@@ -127,6 +126,19 @@ if detector then
     end
 else
     warn("Advanced Peripherals player detector", "Not connected to this computer")
+end
+
+if turtle and C.owner_safety and C.owner_safety.enabled then
+    if gps and type(gps.locate) == "function" then
+        local gpsOK, x, y, z = pcall(gps.locate, 2, false)
+        if gpsOK and type(x) == "number" and type(y) == "number" and type(z) == "number" then
+            pass("GPS fix", string.format("%.1f, %.1f, %.1f", x, y, z))
+        else
+            warn("GPS fix", "Unavailable; Worker will hold while owner is online")
+        end
+    else
+        warn("GPS API", "Unavailable; Worker will hold while owner is online")
+    end
 end
 
 if turtle then
