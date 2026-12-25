@@ -9,5 +9,6 @@
   "block.hive.hive_control_port": "HIVE Emergency Control Port",
   "item.hive.hive_ichor": "HIVE Ichor",
   "entity.hive.hive_crawler": "HIVE Crawler",
-  "entity.hive.hive_brute": "HIVE Brute"
+  "entity.hive.hive_brute": "HIVE Brute",
+  "block.hive.hive_vein": "HIVE Vein"
 }
