@@ -32,13 +32,11 @@ if not NETWORK_KEY then
     return
 end
 
-local outboundSequence = 0
 local inboundSequences = {}
 
 local function signMessage(message)
-    outboundSequence = outboundSequence + 1
     message.senderId = id
-    message.sequence = outboundSequence
+    message.sequence = Crypto.nextSequence("hive_out_seq.txt")
     message.issuedAt = os.epoch and os.epoch("utc") or (os.time() * 1000)
     message.auth = nil
     message.auth = Crypto.hmac(NETWORK_KEY, Crypto.canonical(message))
