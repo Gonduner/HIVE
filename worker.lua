@@ -1,7 +1,6 @@
 -- HIVE WORKER
--- Release 3.0.0: patrol, convert enemy biomass into black HIVE matter, and recover to dock.
--- BIOMASS mode only converts whitelisted infection blocks.
--- WORLD mode additionally converts explicitly configured natural terrain.
+-- Release 3.0.0: persistent spiral-sector patrol and black-block infection conversion.
+-- Uses a saved sector index so it does not repeatedly sweep only the same rectangle.
 
 local C = require("hive_config")
 local H = require("hive_common")
@@ -22,16 +21,18 @@ end
 local stats = H.loadTable("worker_stats.txt", {
     converted = 0,
     vegetationCleared = 0,
-    width = C.worker.width,
-    rows = C.worker.rows,
-    cycles = 0
+    cycles = 0,
+    nextSector = 0,
+    visited = {},
+    failed = {}
 })
 
 stats.converted = stats.converted or 0
 stats.vegetationCleared = stats.vegetationCleared or 0
-stats.width = math.max(C.worker.width, tonumber(stats.width) or C.worker.width)
-stats.rows = math.max(C.worker.rows, tonumber(stats.rows) or C.worker.rows)
 stats.cycles = stats.cycles or 0
+stats.nextSector = math.max(0, tonumber(stats.nextSector) or 0)
+stats.visited = stats.visited or {}
+stats.failed = stats.failed or {}
 
 local path = {}
 local convertedThisRun = 0
@@ -53,7 +54,7 @@ local function showStatus(extra)
     print("Queen: " .. tostring(queenId))
     print("Task: " .. currentTask)
     print("Mode: " .. H.getMode())
-    print("Sector: " .. tostring(stats.width) .. " x " .. tostring(stats.rows))
+    print("Sector: " .. tostring(stats.nextSector))
     print("Converted this run: " .. tostring(convertedThisRun))
     print("Total converted: " .. tostring(stats.converted))
     print("Vegetation cleared: " ..
@@ -119,10 +120,7 @@ local function convertCurrentCell()
     return true
 end
 
-local function moveForward(row, column, width, rows)
-    local task = "PATROL " .. tostring(row) .. "/" .. tostring(rows) ..
-        " CELL " .. tostring(column) .. "/" .. tostring(width)
-
+local function moveForward(task)
     if not service(task) then return false, cycleReason end
 
     if H.countSalvageSlots() >= C.worker.max_salvage_slots then
@@ -136,7 +134,10 @@ local function moveForward(row, column, width, rows)
 
     local cellOK, cellReason = convertCurrentCell()
     if not cellOK then
-        H.report(queenId, "WORKER_BLOCKED", { block = cellReason, surface = "CURRENT_CELL" })
+        H.report(queenId, "WORKER_BLOCKED", {
+            block = cellReason,
+            surface = "CURRENT_CELL"
+        })
         return false, "BLOCKED: " .. tostring(cellReason)
     end
 
@@ -159,7 +160,84 @@ local function moveForward(row, column, width, rows)
     end
 
     path[#path + 1] = "F"
-    showStatus("Patrol row " .. tostring(row) .. ", cell " .. tostring(column))
+    showStatus(task)
+    return true
+end
+
+local function moveSteps(count, taskPrefix)
+    for step = 1, count do
+        local ok, reason = moveForward(taskPrefix .. " " .. tostring(step) .. "/" .. tostring(count))
+        if not ok then return false, reason end
+    end
+    return true
+end
+
+-- Maps 0,1,2... to a square spiral:
+-- (0,0), (1,0), (1,1), (0,1), (-1,1), (-1,0)...
+local function spiralPosition(index)
+    if index <= 0 then return 0, 0 end
+
+    local x, z = 0, 0
+    local directions = {
+        { 1, 0 },
+        { 0, 1 },
+        { -1, 0 },
+        { 0, -1 }
+    }
+
+    local direction = 1
+    local segmentLength = 1
+    local progress = 0
+    local completedSegments = 0
+
+    for _ = 1, index do
+        x = x + directions[direction][1]
+        z = z + directions[direction][2]
+        progress = progress + 1
+
+        if progress >= segmentLength then
+            progress = 0
+            direction = direction % 4 + 1
+            completedSegments = completedSegments + 1
+            if completedSegments % 2 == 0 then
+                segmentLength = segmentLength + 1
+            end
+        end
+    end
+
+    return x, z
+end
+
+local function goToSector(sectorX, sectorZ)
+    local offsetX = sectorX * C.worker.width
+    local offsetZ = sectorZ * C.worker.rows
+
+    -- Move along the turtle's local right/left axis first.
+    if offsetX > 0 then
+        turnRight()
+        local ok, reason = moveSteps(offsetX, "TRAVEL EAST")
+        turnLeft()
+        if not ok then return false, reason end
+    elseif offsetX < 0 then
+        turnLeft()
+        local ok, reason = moveSteps(-offsetX, "TRAVEL WEST")
+        turnRight()
+        if not ok then return false, reason end
+    end
+
+    -- The turtle is now facing its original forward direction.
+    if offsetZ > 0 then
+        local ok, reason = moveSteps(offsetZ, "TRAVEL NORTH")
+        if not ok then return false, reason end
+    elseif offsetZ < 0 then
+        turnRight()
+        turnRight()
+        local ok, reason = moveSteps(-offsetZ, "TRAVEL SOUTH")
+        turnRight()
+        turnRight()
+        if not ok then return false, reason end
+    end
+
     return true
 end
 
@@ -188,10 +266,14 @@ local function returnHome()
     return true
 end
 
-local function requiredFuel(width, rows)
-    local outwardMoves = rows * (width - 1) + (rows - 1)
+local function requiredFuel(sectorX, sectorZ)
+    local travelMoves = math.abs(sectorX * C.worker.width) +
+        math.abs(sectorZ * C.worker.rows)
+    local sweepMoves = C.worker.rows * (C.worker.width - 1) +
+        (C.worker.rows - 1)
+
     return math.max(C.worker.minimum_start_fuel,
-        outwardMoves * 2 + C.worker.reserve_fuel)
+        (travelMoves + sweepMoves) * 2 + C.worker.reserve_fuel)
 end
 
 local function waitForFuel(target)
@@ -212,7 +294,7 @@ local function waitForFuel(target)
             required = target
         })
 
-        showStatus("Waiting for fuel in the rear chest. Need " .. tostring(target))
+        showStatus("Waiting for fuel. Required: " .. tostring(target))
         sleep(5)
     end
 
@@ -236,7 +318,7 @@ local function dockAndUnload()
         " items. Output: " .. tostring(outputStatus))
 end
 
-local function sweepSector(width, rows)
+local function sweepSector(sectorIndex, sectorX, sectorZ)
     path = {}
     convertedThisRun = 0
     vegetationThisRun = 0
@@ -244,36 +326,54 @@ local function sweepSector(width, rows)
 
     local completed = true
 
-    heartbeat("EXPANDING_" .. tostring(width) .. "x" .. tostring(rows))
-    showStatus("Starting new patrol sector.")
+    heartbeat("TRAVELLING_TO_SECTOR_" .. tostring(sectorIndex))
+    showStatus("Travelling to sector " .. tostring(sectorX) .. "," .. tostring(sectorZ))
 
-    for row = 1, rows do
-        for column = 1, width - 1 do
-            local ok, reason = moveForward(row, column, width, rows)
-            if not ok then
-                completed = false
-                cycleReason = reason
-                break
+    local reached, travelReason = goToSector(sectorX, sectorZ)
+    if not reached then
+        completed = false
+        cycleReason = travelReason
+    end
+
+    if completed then
+        heartbeat("INFECTING_SECTOR_" .. tostring(sectorIndex))
+
+        for row = 1, C.worker.rows do
+            for column = 1, C.worker.width - 1 do
+                local ok, reason = moveForward(
+                    "SECTOR " .. tostring(sectorIndex) ..
+                    " ROW " .. tostring(row) .. "/" .. tostring(C.worker.rows) ..
+                    " CELL " .. tostring(column) .. "/" .. tostring(C.worker.width)
+                )
+
+                if not ok then
+                    completed = false
+                    cycleReason = reason
+                    break
+                end
             end
-        end
 
-        if not completed then break end
+            if not completed then break end
 
-        if row < rows then
-            if row % 2 == 1 then turnRight() else turnLeft() end
+            if row < C.worker.rows then
+                if row % 2 == 1 then turnRight() else turnLeft() end
 
-            local ok, reason = moveForward(row + 1, 0, width, rows)
-            if not ok then
-                completed = false
-                cycleReason = reason
-                break
+                local ok, reason = moveForward(
+                    "SECTOR " .. tostring(sectorIndex) ..
+                    " ROW TRANSITION " .. tostring(row)
+                )
+
+                if not ok then
+                    completed = false
+                    cycleReason = reason
+                    break
+                end
+
+                if row % 2 == 1 then turnRight() else turnLeft() end
             end
-
-            if row % 2 == 1 then turnRight() else turnLeft() end
         end
     end
 
-    -- Convert the last tile in the rectangle before returning.
     if completed then
         local cellOK, cellReason = convertCurrentCell()
         if not cellOK then
@@ -296,66 +396,83 @@ local function sweepSector(width, rows)
     stats.vegetationCleared = stats.vegetationCleared + vegetationThisRun
     stats.cycles = stats.cycles + 1
 
-    -- Grow only after a completed or inventory-limited route.
-    if returned and (completed or cycleReason == "INVENTORY_NEAR_FULL") then
-        stats.width = math.min(C.worker.max_width, width + C.worker.growth_step)
-        stats.rows = math.min(C.worker.max_rows, rows + C.worker.growth_step)
+    if returned and completed then
+        stats.visited[tostring(sectorIndex)] = {
+            x = sectorX,
+            z = sectorZ,
+            converted = convertedThisRun,
+            time = os.clock()
+        }
+        stats.nextSector = sectorIndex + 1
+    elseif returned and cycleReason ~= "INVENTORY_NEAR_FULL" then
+        stats.failed[tostring(sectorIndex)] = cycleReason
+        stats.nextSector = sectorIndex + 1
     end
 
     H.saveTable("worker_stats.txt", stats)
 
-    H.report(queenId, "WORKER_CYCLE", {
+    H.report(queenId, "WORKER_SECTOR", {
+        sector = sectorIndex,
+        sectorX = sectorX,
+        sectorZ = sectorZ,
         convertedThisRun = convertedThisRun,
         vegetationCleared = vegetationThisRun,
         totalConverted = stats.converted,
-        width = width,
-        rows = rows,
-        nextWidth = stats.width,
-        nextRows = stats.rows,
         completed = completed,
         reason = cycleReason,
-        returned = returned,
-        mode = H.getMode()
+        returned = returned
     })
 
-    showStatus("Cycle ended: " .. tostring(cycleReason))
+    showStatus("Sector " .. tostring(sectorIndex) .. " ended: " .. tostring(cycleReason))
     return returned
 end
 
 term.clear()
 term.setCursorPos(1, 1)
 print("HIVE WORKER 3.0 ONLINE")
-print("Converts biomass into black HIVE blocks.")
+print("Persistent spiral-sector exploration enabled.")
+print("Sector size: " .. C.worker.width .. " x " .. C.worker.rows)
+print("Maximum sector radius: " .. C.worker.max_sector_radius)
+print("BIOMASS mode converts only Spore/mycelium/sculk targets.")
 print("WORLD mode also converts configured natural terrain.")
-print("Low approved vegetation is cleared as an obstacle.")
-print("Output chest: directly LEFT at the starting dock.")
-print("Fuel chest: directly BEHIND the starting dock.")
-print("Carry a stack of black concrete / blackstone for conversion.")
+print("Carry black concrete / blackstone for visible infection.")
+print("Output chest LEFT. Fuel chest BEHIND.")
 sleep(2)
 
--- Initial heartbeat establishes the Queen lease before any block is changed.
 H.sendHeartbeat(queenId, role, "BOOT")
 sleep(0.2)
 H.processMessages(queenId)
 
 while not stopRequested do
-    local width = stats.width
-    local rows = stats.rows
-    local fuelTarget = requiredFuel(width, rows)
+    local sectorIndex = stats.nextSector
+    local sectorX, sectorZ = spiralPosition(sectorIndex)
 
-    if waitForFuel(fuelTarget) then
-        sweepSector(width, rows)
-    end
+    if math.abs(sectorX) > C.worker.max_sector_radius
+        or math.abs(sectorZ) > C.worker.max_sector_radius then
 
-    if not stopRequested then
-        heartbeat("DOCKED / WAITING")
-        showStatus("Waiting " .. tostring(C.worker.cycle_delay) ..
-            " seconds before next sector.")
-        local remaining = C.worker.cycle_delay
-        while remaining > 0 and not stopRequested do
-            processQueen()
-            sleep(1)
-            remaining = remaining - 1
+        heartbeat("TERRITORY_LIMIT_REACHED")
+        H.report(queenId, "TERRITORY_LIMIT_REACHED", {
+            sectorIndex = sectorIndex,
+            maxRadius = C.worker.max_sector_radius
+        })
+        showStatus("Territory limit reached. Increase max_sector_radius in hive_config.lua.")
+        sleep(10)
+    else
+        local targetFuel = requiredFuel(sectorX, sectorZ)
+
+        if waitForFuel(targetFuel) then
+            sweepSector(sectorIndex, sectorX, sectorZ)
+        end
+
+        if not stopRequested then
+            local remaining = C.worker.cycle_delay
+            heartbeat("DOCKED / WAITING")
+            showStatus("Waiting before sector " .. tostring(stats.nextSector) .. ".")
+            while remaining > 0 and not stopRequested do
+                processQueen()
+                sleep(1)
+                remaining = remaining - 1
+            end
         end
     end
 end
