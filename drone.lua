@@ -9,6 +9,28 @@ if not turtle then
 end
 
 local id = os.getComputerID()
+
+local function loadNetworkKey()
+    if not fs.exists("hive_secret.txt") then return nil end
+
+    local handle = fs.open("hive_secret.txt", "r")
+    if not handle then return nil end
+
+    local key = handle.readAll()
+    handle.close()
+
+    key = string.gsub(key or "", "%s+", "")
+    if #key < 16 then return nil end
+    return key
+end
+
+local NETWORK_KEY = loadNetworkKey()
+if not NETWORK_KEY then
+    printError("HIVE: Missing or invalid hive_secret.txt.")
+    print("Run installer drone and enter the Queen's pairing key.")
+    return
+end
+
 local label = os.getComputerLabel()
 
 if not label or label == "" then
@@ -40,7 +62,8 @@ local function sendJoin()
         release = C.release,
         label = label,
         device = "TURTLE",
-        fuel = turtle.getFuelLevel()
+        fuel = turtle.getFuelLevel(),
+        auth = NETWORK_KEY
     }, C.protocol)
 end
 
@@ -74,7 +97,8 @@ local function safeHold(queenId, role)
                 device = "TURTLE",
                 role = role,
                 task = "EMERGENCY_SAFE_HOLD",
-                fuel = turtle.getFuelLevel()
+                fuel = turtle.getFuelLevel(),
+                auth = NETWORK_KEY
             }, C.protocol)
             nextHeartbeat = os.clock() + 5
         end
@@ -82,7 +106,8 @@ local function safeHold(queenId, role)
         local sender, message = rednet.receive(C.protocol, 2)
 
         if sender == queenId and type(message) == "table"
-            and message.version == C.version then
+            and message.version == C.version
+            and message.auth == NETWORK_KEY then
 
             if message.type == "HIVE_RESUME" then
                 show("Emergency latch cleared. Re-registering.", role)
@@ -110,7 +135,8 @@ while true do
     if sender and type(message) == "table"
         and message.type == "WELCOME"
         and message.version == C.version
-        and message.queenId == sender then
+        and message.queenId == sender
+        and message.auth == NETWORK_KEY then
 
         local role = string.upper(tostring(message.role or "WORKER"))
         local roleFile = string.lower(role) .. ".lua"
