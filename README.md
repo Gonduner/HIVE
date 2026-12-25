@@ -42,7 +42,11 @@ The Worker only digs exact block IDs listed in hive_config.lua. It does not dig 
 
 The whitelist includes common Spore biomass and infested block IDs, rooted mycelium, rotten wood variants, vanilla mycelium, sculk, and sculk vein. The public Spore wiki lists these block families and IDs. A future mod update or a datapack can change a registry name; test in a disposable area first.
 
-The Worker sweeps an initial 6-by-4 area, then grows the next patrol area by two blocks in each dimension after a completed sweep, up to 32-by-32. It retraces its recorded path and does not dig the floor. If blocked by an unapproved block, it stops and returns.
+The Worker sweeps an initial 6-by-4 area, then grows the next patrol area by two blocks in each dimension after a completed sweep, up to 32-by-32. It retraces its recorded path.
+
+When a whitelisted infected block is directly below the Worker, it is replaced immediately with a clean block from the Worker's floor-material reserve. Carry a stack of approved clean floor blocks (such as deepslate or blackstone) before starting. If the Worker has no clean replacement block, it will not dig the floor.
+
+The Worker does not dig unknown blocks, ordinary terrain, ores, containers, spawners, Organite, human remains, or unlisted foliage. If an unapproved block blocks its route, it stops and returns.
 
 The Builder uses only the approved block list in hive_config.lua. It checks its build site before placing blocks. It builds one small shelter with three lower walls, three upper walls, a roof, and a two-block-high open entrance.
 
@@ -110,8 +114,8 @@ Stop the old Phase 1 scripts with Ctrl+T before updating them. Update the Queen 
 4. Run installer drone on the first turtle.
 5. Restart the Queen, then run drone on the first turtle.
 6. Confirm the Queen assigns the first turtle WORKER.
-7. Set up the rear fuel chest and left material chest exactly as described.
-8. Test the Worker in a flat, disposable 6-by-4 area before allowing it to expand.
+7. Give the Worker a fuel supply chest behind it, a material chest to its left, and a stack of clean replacement floor blocks in its inventory.
+8. Test the Worker in a flat, disposable 6-by-4 area before allowing it to expand. Stop it with Ctrl+T after its first return if you only want the initial test.
 9. Stock the Supplier's input chest with coal and place a Supplier turtle between the input/output chests to automate the fuel relay.
 10. Add a second wireless turtle and load it with 7 approved building blocks to test BUILDER.
 11. Add a third turtle to test SUPPLIER.
