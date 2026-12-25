@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -80,8 +81,8 @@ public final class HiveWorldState extends SavedData {
         return get(serverPlayer.serverLevel()).isProtected(serverPlayer);
     }
 
-    public static boolean isHostilePlayer(Player player) {
-        if (!(player instanceof ServerPlayer serverPlayer)) return false;
+    public static boolean isHostilePlayer(LivingEntity entity) {
+        if (!(entity instanceof Player player) || !(player instanceof ServerPlayer serverPlayer)) return false;
         HiveWorldState state = get(serverPlayer.serverLevel());
         return !state.ownerUuid.isBlank() && !state.isProtected(serverPlayer);
     }
