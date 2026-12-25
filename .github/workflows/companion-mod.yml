@@ -4,9 +4,6 @@ on:
   push:
     branches: [main]
     tags: ["hive-v*"]
-    paths:
-      - "companion-mod/**"
-      - ".github/workflows/companion-mod.yml"
   pull_request:
     branches: [main]
     paths:
