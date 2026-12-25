@@ -172,7 +172,8 @@ startup.lua is installed on both types of device. After reboot, it starts queen.
 - soldier.lua – hostile-player alert sentinel.
 - doctor.lua – local installation/hardware diagnostics.
 - installer.lua – downloads the correct files and provisions the local pairing key.
-- startup.lua – auto-start launcher.
+- startup.lua – HIVE auto-start launcher.
+- gps_host.lua – persistent startup program for dedicated GPS host computers.
 - tests/crypto_test.lua – SHA-256/HMAC known-vector checks.
 - .github/workflows/lua-check.yml – Lua 5.2 syntax and crypto CI.
 - SERVER_DEPLOYMENT.md – server deployment instructions.
