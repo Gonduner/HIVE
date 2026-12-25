@@ -35,8 +35,8 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 - [ ] Run gps locate 2 false on the Worker; verify it returns coordinates.
 - [ ] Confirm doctor reports a valid GPS fix on the Worker.
 - [ ] With owner online, confirm Worker reports OWNER_SAFE_HOLD if Player Detector scan or GPS is unavailable.
-- [ ] Stand within 32 blocks of the Worker; confirm it holds and performs no movement or block conversion.
-- [ ] Move outside the 32-block radius; confirm it resumes after the next fresh Player Detector scan.
+- [ ] Stand within 48 blocks of the Worker; confirm it holds and performs no movement or block conversion.
+- [ ] Move outside the 48-block radius; confirm it resumes after the next fresh Player Detector scan.
 - [ ] Test with owner in a different dimension; confirm multidimensional detection reports the correct dimension and Worker does not treat the owner as nearby in its configured dimension.
 - [ ] Test an incomplete owner record (UUID visible but coordinates unavailable); confirm Worker holds rather than assuming safe.
 
