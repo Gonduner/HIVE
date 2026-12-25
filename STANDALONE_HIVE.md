@@ -2,7 +2,7 @@
 
 Branch: `standalone-hive`  
 Module: `standalone-mod/`  
-Version: `0.3.0-rc1`  
+Version: `0.4.0-rc1`  
 Target: Minecraft 1.21.1, Java 21, NeoForge 21.1.268+  
 Mod ID: `hive`
 
@@ -29,6 +29,13 @@ world seeding -> Spore-front detection -> HIVE Core foothold -> range-based Blig
 
 It is intentionally gradual. HIVE never force-loads chunks and does not seed or spread inside the configured player-safe radius.
 
+## Proto Hivemind colony reclamation
+
+While a living Proto is detected, HIVE samples its two documented dome shells (radii 16 and 32) and replaces the five documented biomass wall blocks with HIVE Carapace. It also attempts an outer Core outpost at radius 34–40, subject to loaded terrain and the 24-block player-safe radius.
+
+On Proto/Hivetumor death, HIVE records a persistent reclamation site. The saved site is revisited after restart to reclaim Brain Remnants and nearby Hivemind regrowth structures. Reclaimed Brain Remnants can become HIVE Cores, which then grow Brood Nests, cables and carapace structures.
+
+The 8-block close-range buffer applies only to one-for-one replacement of those explicit Spore dome/remnant blocks. New HIVE structure placement retains the 24-block player-safe radius. Run /hive siege status to see how many colony sites are being tracked.
 ## Spore compatibility limits
 
 Block compatibility is a curated allowlist plus conservative path-name matching for Spore biomass-like blocks. Hivemind/Proto Mind and Calamity-named blocks are excluded from automatic block conversion; their living Mob entities are prioritised for combat instead. A target entity must be a living Mob in the `spore` namespace for the current targeting implementation to acquire it. Run `/hive spore scan` near the colony to list the loaded Spore entity registry IDs and check whether HIVE recognises any command nodes. Run `/hive spore audit` to check the explicit block IDs against the installed registry; this is not a complete entity/structure audit.

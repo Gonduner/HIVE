@@ -14,6 +14,15 @@ HIVE is a standalone NeoForge mod for Minecraft 1.21.1. It is an autonomous tech
 8. **Native AI and owner policy:** HIVE creatures may target non-owner players only after an operator registers the protected owner UUID. Block growth pauses around every online player.
 9. **Persistent territory:** pause state, protected owner, seeded chunks, siege-seeded chunks and infected-growth chunks are saved in the world data.
 
+## Proto Hivemind colony reclamation
+
+HIVE now samples the two documented Proto biomass dome shells, at radii 16 and 32, and converts only the exact dome materials into HIVE Carapace. A Core outpost is attempted just beyond the dome, provided loaded eligible terrain is available and the normal 24-block player buffer is clear.
+
+When a Proto Hivemind or Hivetumor dies, HIVE saves its location. The reclamation director continues after the entity disappears and after a server restart. It replaces Brain Remnants and nearby Reconstructed Mind/Biomass Lump blocks so the documented remnant cluster cannot mature into a new Hivetumor. Reclaimed Brain Remnants can become HIVE Cores; those Cores slowly grow Brood Nests, tendril cables and carapace ribs.
+
+Only the five documented dome block IDs are used for shell conversion: spore:biomass_block, spore:calcified_biomass_block, spore:gastric_biomass_block, spore:sicken_biomass_block and spore:rooted_biomass. Conversion is one-for-one and skips block entities, unloaded chunks and unknown blocks. The close-range replacement buffer is 8 blocks; new HIVE structure placement still uses the normal 24-block player-safe radius.
+
+Siege Breakers also apply Weakness while fighting a Proto Hivemind. Spore's low-health Resistance phase is suppressed while this effect is active.
 ## Included content
 
 - `hive:hive_biomass` — primary terrain infection.
@@ -64,6 +73,7 @@ The block infection itself has a separate player buffer and does not place or sp
     /hive infection list
     /hive territory status
     /hive territory list
+    /hive siege status
     /hive growth status
     /hive growth pause
     /hive growth resume
@@ -79,6 +89,12 @@ The block infection itself has a separate player buffer and does not place or sp
 `/hive spore scan` checks loaded living Spore Mob entities within 96 blocks of the command source, reports whether any are recognised as Proto/Reconstructed Mind command nodes and lists the registered entity IDs found. It does not inspect dormant blocks or unloaded chunks. Commands require operator permission level 2.
 
 ## Server configuration
+
+New colony reclamation settings:
+- colonySiegeIntervalTicks: 40 ticks between shell conversion pulses.
+- colonyDomeSamples: 256 candidate shell positions per pulse.
+- colonyDomeConversions: up to 6 documented dome blocks converted per pulse.
+- colonyReplacementPlayerBuffer: 8-block minimum distance for one-for-one dome/remnant replacement. New structures still use playerSafeRadius (24 by default).
 
 After first launch, edit:
 
