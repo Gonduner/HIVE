@@ -65,8 +65,7 @@ final class HiveGrowth {
 
     static boolean isSporeMob(Mob mob) {
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        return id != null && id.getNamespace().equals("spore")
-                && mob.isAlive() && mob.getType().getCategory() == MobCategory.MONSTER;
+        return id != null && id.getNamespace().equals("spore") && mob.isAlive();
     }
 
     static boolean isNaturalSeedTarget(BlockState state) {
