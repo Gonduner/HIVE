@@ -19,5 +19,6 @@ public final class HiveClientEvents {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(HiveEntities.HIVE_CRAWLER.get(), HiveCrawlerRenderer::new);
         event.registerEntityRenderer(HiveEntities.HIVE_BRUTE.get(), HiveBruteRenderer::new);
+        event.registerEntityRenderer(HiveEntities.HIVE_REAPER.get(), HiveReaperRenderer::new);
     }
 }
