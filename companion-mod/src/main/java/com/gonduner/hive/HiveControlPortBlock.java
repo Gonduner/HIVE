@@ -31,7 +31,7 @@ public final class HiveControlPortBlock extends Block {
     @Override
     public void neighborChanged(BlockState state, Level level, BlockPos pos,
                                 Block sourceBlock, BlockPos sourcePos, boolean isMoving) {
-        super.neighborChanged(state, level, pos, sourcePos, isMoving);
+        super.neighborChanged(state, level, pos, sourceBlock, sourcePos, isMoving);
         syncPower(level, pos);
     }
 
