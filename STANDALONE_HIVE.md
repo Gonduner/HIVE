@@ -2,53 +2,61 @@
 
 Branch: `standalone-hive`  
 Module: `standalone-mod/`  
-Version: `0.4.0-rc1`  
+Version: `0.5.0-rc1`  
 Target: Minecraft 1.21.1, Java 21, NeoForge 21.1.268+  
 Mod ID: `hive`
 
 This module is a standalone world infection. It does not load or call CC:Tweaked, the Queen, turtles, Advanced Peripherals or the Lua pairing protocol.
 
-## Autonomous infection and siege cycle
+## Player tutorial
 
-The server periodically searches selected terrain around active players, only in already-loaded chunks. Ordinary terrain receives Biomass or occasional Cores. At a recognised Spore biomass front, HIVE instead tries to place a Core siege foothold. Siege footholds use a separate saved chunk record, so an earlier ordinary HIVE seed does not permanently prevent a later assault seed in that chunk.
+See **[HIVE_TUTORIAL.md](HIVE_TUTORIAL.md)** for complete installation steps, how to start and stop the infection, player whitelist instructions, Nullfield Anchor crafting/coverage, survival tactics, server config and every command.
 
-Cores spread Blight into eligible Spore biomass and now perform bounded random-sample siege scans around themselves. They can assimilate eligible Spore blocks within their configurable radius, while skipping block entities, unloaded chunks and the player safety buffer. Brood Nests grow black carapace and cable tendrils, then produce Crawlers, Reapers, Brutes and rare Siege Breakers.
+## Infection and structures
 
-Combat target order:
-1. Each HIVE organism periodically scans within its follow range for Proto/Reconstructed Mind-like command nodes and can switch away from ordinary targets to pursue them.
-1. Living Spore-namespace entities whose registry paths resemble Hiveminds/Proto Minds.
-2. Other living entities registered under the `spore` namespace.
-3. Registered hostile players other than the protected owner.
-4. Other hostile mobs.
+The server periodically searches selected terrain around active players, only in already-loaded chunks. Ordinary terrain receives Biomass or occasional Cores. At a recognised Spore biomass front, HIVE instead tries to place a Core siege foothold.
 
-Siege Breakers have heavy attributes and a periodic shockwave that damages only Spore-namespace mobs. Reapers are faster interceptors. Blight damages nearby Spore mobs and converts recognised biomass blocks.
+Cores spread Blight into eligible Spore biomass, Vein into common stone and Biomass across eligible natural ground. They can grow Brood Nests and Resonance Spires. Nests grow cable tendrils and carapace ribs, can establish defensive Bastions, and produce Crawlers, Reapers, Brutes and rare Siege Breakers.
 
-This creates a first proper frontline loop:
+Bastions damage hostile monsters and Spore mobs in a limited radius. They do not target players. Siege Breakers have a periodic Spore-only shockwave and can apply Weakness to recognised Proto Hiveminds.
 
-world seeding -> Spore-front detection -> HIVE Core foothold -> range-based Blight pressure -> Brood Nest -> Reaper/Siege Breaker assault -> captured biomass -> further expansion
+## Player hostility and base protection
 
-It is intentionally gradual. HIVE never force-loads chunks and does not seed or spread inside the configured player-safe radius.
+HIVE now treats every player as a valid target by default. Use:
 
-## Proto Hivemind colony reclamation
+```text
+/hive whitelist add <online player>
+/hive whitelist remove <online player>
+/hive whitelist list
+/hive whitelist clear
+```
 
-While a living Proto is detected, HIVE samples its two documented dome shells (radii 16 and 32) and replaces the five documented biomass wall blocks with HIVE Carapace. It also attempts an outer Core outpost at radius 34–40, subject to loaded terrain and the 24-block player-safe radius.
+Whitelist entries are saved by UUID, so a username change does not lose protection. The older `/hive owner set <player>` and `/hive owner clear` commands remain as compatibility shortcuts.
 
-On Proto/Hivetumor death, HIVE records a persistent reclamation site. The saved site is revisited after restart to reclaim Brain Remnants and nearby Hivemind regrowth structures. Reclaimed Brain Remnants can become HIVE Cores, which then grow Brood Nests, cables and carapace structures.
+The **Nullfield Anchor** is a craftable block that protects the chunk in which it is placed and the eight chunks around it: a 3×3 chunk square (48×48 blocks). While active, HIVE cannot seed or spread blocks, grow structures, reclaim Spore dome blocks or deal its area damage inside those chunks. Players standing there are not valid HIVE targets.
 
-The 8-block close-range buffer applies only to one-for-one replacement of those explicit Spore dome/remnant blocks. New HIVE structure placement retains the 24-block player-safe radius. Run /hive siege status to see how many colony sites are being tracked.
-## Spore compatibility limits
+The anchor recipe uses four Echo Shards, four Netherite Scraps and one Diamond Block. Its position, owner and dimension persist in world data. Removing the block removes its protection record. The anchor does not erase HIVE blocks that were already present and is not a universal protection system against other mods or players.
 
-Block compatibility is a curated allowlist plus conservative path-name matching for Spore biomass-like blocks. Hivemind/Proto Mind and Calamity-named blocks are excluded from automatic block conversion; their living Mob entities are prioritised for combat instead. A target entity must be a living Mob in the `spore` namespace for the current targeting implementation to acquire it. Run `/hive spore scan` near the colony to list the loaded Spore entity registry IDs and check whether HIVE recognises any command nodes. Run `/hive spore audit` to check the explicit block IDs against the installed registry; this is not a complete entity/structure audit.
+## Spore colony reclamation
 
-The Siege Breaker currently uses the shared prototype creature model at a larger scale. Actual Phroto Mind weak-point logic, guaranteed boss shutdown, structure-level destruction, strategic scouting/path planning and fully tested Spore 2.2.0j integration remain future work.
+While a living Proto is detected, HIVE samples its two documented dome shells (radii 16 and 32) and replaces the five recognised biomass wall blocks with HIVE Carapace. It also attempts an outer Core outpost. On Proto/Hivetumor death, HIVE records a persistent reclamation site and revisits it to reclaim Brain Remnants and nearby regrowth structures.
+
+Only recognised block IDs are converted. The process is gradual, skips block entities and unloaded chunks, and respects Nullfield zones and configured player buffers. HIVE does not force-load chunks.
+
+## Commands
+
+All commands require operator permission level 2. Run `/hive help` for the command groups. The full command-by-command reference is in `HIVE_TUTORIAL.md`.
 
 ## Build and download
 
 - **Direct JAR:** [downloads/HIVE-Standalone-NeoForge-1.21.1.jar](downloads/HIVE-Standalone-NeoForge-1.21.1.jar)
-- Workflow: https://github.com/Gonduner/HIVE/actions/workflows/standalone-hive.yml
-- Each successful build also uploads a temporary Actions artifact.
-- Build locally: `gradle --no-daemon -p standalone-mod clean build`.
+- **Workflow:** https://github.com/Gonduner/HIVE/actions/workflows/standalone-hive.yml
+- **Build locally:** `gradle --no-daemon -p standalone-mod clean build`
 
-The workflow copies the freshly built JAR into `downloads/` only after compilation and metadata verification succeed.
+The workflow compiles the project, verifies NeoForge metadata and then publishes the new JAR in `downloads/`.
+
+## Alpha limitations
+
+A successful CI build confirms source compilation and packaging, not full in-game compatibility or balance. Spore entity/structure detection depends on registry identifiers and supported entity types. HIVE does not guarantee victory over every mature colony or every Calamity. Back up worlds and test first in a copy.
 
 The standalone and previous companion JAR both use mod ID `hive`. Install one or the other, never both.
