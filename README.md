@@ -92,8 +92,8 @@ The protected player UUID is not just a hostile-classification exception. When t
 Default settings in hive_config.lua:
 
 - Dimension: minecraft:overworld
-- Radius: 32 blocks
-- Maximum Player Detector scan age: 10 seconds
+- Radius: 48 blocks
+- Maximum Player Detector scan age: 5 seconds
 
 The Worker requires:
 1. An owner UUID registered on the Queen.
@@ -103,7 +103,7 @@ The Worker requires:
 
 If any required information is missing or stale, the Worker waits without moving or converting. This is deliberately fail-closed. It may make Workers wait until the owner is registered and GPS is working.
 
-This reduces accidental conversion near the owner but is not a mathematical guarantee: player positions update on a scan interval, and server lag or detector range/configuration can delay information. Keep the 32-block radius (or increase it) and complete the owner-safety tests before multiplayer use. Physical PvP attacks remain disabled.
+This reduces accidental conversion near the owner but is not a mathematical guarantee: player positions update on a scan interval, and server lag or detector range/configuration can delay information. Keep the 48-block radius (or increase it) and complete the owner-safety tests before multiplayer use. Physical PvP attacks remain disabled.
 
 ## Queen command console
 
