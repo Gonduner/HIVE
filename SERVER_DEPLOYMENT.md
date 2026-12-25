@@ -23,6 +23,8 @@ Recommended first colony:
 
 A mining turtle upgrade with a pickaxe is recommended for the Worker. It must have a suitable tool to dig blocks in the modpack.
 
+For natural HIVE growth, install the companion NeoForge mod on the server and every client before starting the colony. Follow MOD_INSTALLATION.md. The mod is built for Minecraft 1.21.1 / NeoForge 21.1.268+ and registers hive:hive_biomass and hive:hive_core.
+
 ## 2. Peripheral and base layout
 
 ### Queen
@@ -39,7 +41,7 @@ Orient the Worker so it faces out toward its work area:
 - Material/output chest: directly to the Worker's left.
 - Fuel chest: directly behind the Worker.
 - Keep the front path open.
-- Stock the Worker with black concrete/blackstone/polished blackstone bricks for infection replacement.
+- Preferably stock the Worker with hive:hive_biomass for infection replacement. Vanilla black concrete/blackstone/polished blackstone bricks remain fallbacks.
 - Keep clean palette blocks in reserve; the Worker does not consume those for fuel or deposit them as salvage.
 
 The Worker deposits salvage and refuels only when it has returned to the starting position. A missing/full output chest is reported.
@@ -57,7 +59,7 @@ The Worker fuel chest is separate; position it at the Worker's docking station a
 
 ### Builder
 
-Place Builder at a clear, flat construction site with room at the front, back, left, right and above. Put at least seven blocks from the approved dark build palette in its inventory. It also requires a registered protected owner and a fresh Player Detector scan; it holds if proximity cannot be verified.
+Place Builder at a clear, flat construction site with room at the front, back, left, right and above. Put at least seven blocks from the approved dark build palette in its inventory. It also requires a registered protected owner and a fresh Player Detector scan; it holds if proximity cannot be verified. If the companion mod is installed, load hive:hive_core first; those cores become faster-growing HIVE expansion anchors.
 
 ### Soldier
 
@@ -180,7 +182,7 @@ The default exclusion radius is 48 blocks. Increase C.owner_safety.radius for a 
     shutdown
     resume
 
-Start with mode biomass and keep RAID disarmed while testing. mode world confirm and mode overdrive confirm are destructive and should only be used in a backup/test world. raid arm automatically switches to OVERDRIVE when the Player Detector confirms a non-owner UUID; the previous mode is restored when no hostile players remain visible. raid disarm cancels this behaviour. shutdown latches the stop; resume explicitly clears it.
+Start with mode biomass and keep RAID disarmed while testing. The companion HIVE Biomass/Core blocks spread naturally into their fixed allowlist whenever they are in loaded chunks; this growth is controlled by the companion mod, not by the Lua mode command. mode world confirm and mode overdrive confirm control additional Worker conversion behaviour and should only be used in a backup/test world. raid arm automatically switches Workers to OVERDRIVE when the Player Detector confirms a non-owner UUID; the previous Worker mode is restored when no hostile players remain visible. raid disarm cancels this behaviour. shutdown latches the stop; resume explicitly clears it.
 
 ## 8. Worker resource requirements
 
@@ -203,6 +205,7 @@ Before changing HIVE versions:
 - Keep copies of hive_memory.txt, hive_secret.txt, worker_stats.txt and turtle inventory contents somewhere private/safe.
 - Do not overwrite or lose the Queen's hive_secret.txt; all turtles must use the same key.
 - Install matching files on all devices. HIVE 3.0.0-rc3 uses protocol V4; older V3 devices will ignore it. Re-run `installer queen` on the Queen and `installer drone` on every turtle. The installer preserves existing local `hive_secret.txt` keys, so keep the same key on every device.
+- Install the companion JAR on the Minecraft server and all clients separately. Updating the Lua programs does not install the Minecraft mod.
 
 If the key is lost, create a new key by reinstalling the Queen package and then reinstall every turtle with that new key.
 
