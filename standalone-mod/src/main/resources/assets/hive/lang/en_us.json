@@ -12,5 +12,8 @@
   "entity.hive.hive_brute": "HIVE Brute",
   "block.hive.hive_vein": "HIVE Vein",
   "entity.hive.hive_reaper": "HIVE Reaper",
-  "entity.hive.hive_siegebreaker": "HIVE Siege Breaker"
+  "entity.hive.hive_siegebreaker": "HIVE Siege Breaker",
+  "block.hive.hive_spire": "HIVE Resonance Spire",
+  "block.hive.hive_bastion": "HIVE Bastion",
+  "block.hive.hive_nullfield_anchor": "HIVE Nullfield Anchor"
 }

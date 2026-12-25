@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["ICI", "CBC", "ICI"],
+  "key": {
+    "I": {"item": "minecraft:iron_ingot"},
+    "C": {"item": "hive:hive_carapace"},
+    "B": {"item": "hive:hive_spire"}
+  },
+  "result": {"id": "hive:hive_bastion", "count": 1}
+}

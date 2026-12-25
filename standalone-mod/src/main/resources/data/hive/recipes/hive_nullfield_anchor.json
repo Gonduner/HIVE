@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["ENE", "NDN", "ENE"],
+  "key": {
+    "E": {"item": "minecraft:echo_shard"},
+    "N": {"item": "minecraft:netherite_scrap"},
+    "D": {"item": "minecraft:diamond_block"}
+  },
+  "result": {"id": "hive:hive_nullfield_anchor", "count": 1}
+}

@@ -67,6 +67,18 @@ public final class HiveMod {
             "hive_control_port", HiveControlPortBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(4.0F, 10.0F)
                     .sound(SoundType.METAL));
+    public static final DeferredBlock<Block> HIVE_SPIRE = BLOCKS.registerBlock(
+            "hive_spire", HiveSpireBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(5.0F, 14.0F)
+                    .sound(SoundType.SCULK).lightLevel(state -> 9).randomTicks());
+    public static final DeferredBlock<Block> HIVE_BASTION = BLOCKS.registerBlock(
+            "hive_bastion", HiveBastionBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(8.0F, 24.0F)
+                    .sound(SoundType.NETHERITE_BLOCK).lightLevel(state -> 8).randomTicks());
+    public static final DeferredBlock<Block> HIVE_NULLFIELD_ANCHOR = BLOCKS.registerBlock(
+            "hive_nullfield_anchor", HiveNullfieldAnchorBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(50.0F, 1200.0F)
+                    .sound(SoundType.METAL).lightLevel(state -> 10));
 
     public static final DeferredItem<BlockItem> HIVE_BIOMASS_ITEM = ITEMS.registerSimpleBlockItem("hive_biomass", HIVE_BIOMASS);
     public static final DeferredItem<BlockItem> HIVE_CORE_ITEM = ITEMS.registerSimpleBlockItem("hive_core", HIVE_CORE);
@@ -76,6 +88,10 @@ public final class HiveMod {
     public static final DeferredItem<BlockItem> HIVE_NEST_ITEM = ITEMS.registerSimpleBlockItem("hive_nest", HIVE_NEST);
     public static final DeferredItem<BlockItem> HIVE_CARAPACE_ITEM = ITEMS.registerSimpleBlockItem("hive_carapace", HIVE_CARAPACE);
     public static final DeferredItem<BlockItem> HIVE_CONTROL_PORT_ITEM = ITEMS.registerSimpleBlockItem("hive_control_port", HIVE_CONTROL_PORT);
+    public static final DeferredItem<BlockItem> HIVE_SPIRE_ITEM = ITEMS.registerSimpleBlockItem("hive_spire", HIVE_SPIRE);
+    public static final DeferredItem<BlockItem> HIVE_BASTION_ITEM = ITEMS.registerSimpleBlockItem("hive_bastion", HIVE_BASTION);
+    public static final DeferredItem<BlockItem> HIVE_NULLFIELD_ANCHOR_ITEM =
+            ITEMS.registerSimpleBlockItem("hive_nullfield_anchor", HIVE_NULLFIELD_ANCHOR);
     public static final DeferredItem<Item> HIVE_ICHOR_ITEM =
             ITEMS.register("hive_ichor", () -> new Item(new Item.Properties()));
 
@@ -92,6 +108,9 @@ public final class HiveMod {
                         output.accept(HIVE_NEST_ITEM.get());
                         output.accept(HIVE_CARAPACE_ITEM.get());
                         output.accept(HIVE_CONTROL_PORT_ITEM.get());
+                        output.accept(HIVE_SPIRE_ITEM.get());
+                        output.accept(HIVE_BASTION_ITEM.get());
+                        output.accept(HIVE_NULLFIELD_ANCHOR_ITEM.get());
                         output.accept(HIVE_ICHOR_ITEM.get());
                     }).build());
 
@@ -119,25 +138,84 @@ public final class HiveMod {
     private void registerCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("hive")
                 .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("help").executes(context -> {
+                    var source = context.getSource();
+                    for (String line : List.of(
+                            "/hive infection start|stop|status|list",
+                            "/hive growth pause|resume|status",
+                            "/hive whitelist add|remove <online player>|list|clear",
+                            "/hive owner set|clear <online player>",
+                            "/hive ward status|list",
+                            "/hive territory status|list",
+                            "/hive siege status",
+                            "/hive spore audit|scan",
+                            "/hive spawn crawler|reaper|brute|siegebreaker")) {
+                        source.sendSuccess(() -> Component.literal(line), false);
+                    }
+                    return 1;
+                }))
                 .then(Commands.literal("growth")
                         .then(Commands.literal("pause").executes(context -> {
                             HiveWorldState.get(context.getSource().getServer()).setGrowthPaused(true);
                             context.getSource().sendSuccess(
-                                    () -> Component.literal("HIVE world infection, nesting and organism AI PAUSED."), true);
+                                    () -> Component.literal("HIVE growth, nesting, infection and organism AI PAUSED."), true);
                             return 1;
                         }))
                         .then(Commands.literal("resume").executes(context -> {
                             HiveWorldState.get(context.getSource().getServer()).setGrowthPaused(false);
                             context.getSource().sendSuccess(
-                                    () -> Component.literal("HIVE world infection, nesting and organism AI RESUMED."), true);
+                                    () -> Component.literal("HIVE growth, nesting, infection and organism AI RESUMED."), true);
                             return 1;
                         }))
                         .then(Commands.literal("status").executes(context -> {
-                            boolean active = !HiveWorldState.get(context.getSource().getServer()).isGrowthPaused();
+                            HiveWorldState state = HiveWorldState.get(context.getSource().getServer());
+                            boolean active = !state.isGrowthPaused();
                             context.getSource().sendSuccess(
-                                    () -> Component.literal("HIVE natural systems: " + (active ? "ACTIVE" : "PAUSED")),
-                                    false);
+                                    () -> Component.literal("HIVE natural systems: " + (active ? "ACTIVE" : "PAUSED")
+                                            + (state.isRedstoneStopped() ? " (redstone emergency stop active)" : "")), false);
                             return active ? 1 : 0;
+                        })))
+                .then(Commands.literal("whitelist")
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("player", EntityArgument.player()).executes(context -> {
+                                    var player = EntityArgument.getPlayer(context, "player");
+                                    HiveWorldState state = HiveWorldState.get(context.getSource().getServer());
+                                    state.addWhitelistedPlayer(player.getStringUUID(), player.getGameProfile().getName());
+                                    context.getSource().sendSuccess(
+                                            () -> Component.literal(player.getGameProfile().getName()
+                                                    + " is now whitelisted. HIVE will not target this UUID."), true);
+                                    return 1;
+                                })))
+                        .then(Commands.literal("remove")
+                                .then(Commands.argument("player", EntityArgument.player()).executes(context -> {
+                                    var player = EntityArgument.getPlayer(context, "player");
+                                    boolean removed = HiveWorldState.get(context.getSource().getServer())
+                                            .removeWhitelistedPlayer(player.getStringUUID());
+                                    context.getSource().sendSuccess(
+                                            () -> Component.literal(removed
+                                                    ? player.getGameProfile().getName() + " removed from the HIVE whitelist."
+                                                    : player.getGameProfile().getName() + " was not whitelisted."), true);
+                                    return removed ? 1 : 0;
+                                })))
+                        .then(Commands.literal("list").executes(context -> {
+                            var source = context.getSource();
+                            List<HiveWorldState.WhitelistEntry> entries =
+                                    HiveWorldState.get(source.getServer()).getWhitelistEntries();
+                            source.sendSuccess(() -> Component.literal("HIVE whitelist (" + entries.size() + "):"), false);
+                            for (HiveWorldState.WhitelistEntry entry : entries) {
+                                source.sendSuccess(() -> Component.literal(entry.name() + " — " + entry.uuid()), false);
+                            }
+                            if (entries.isEmpty()) {
+                                source.sendSuccess(() -> Component.literal("Empty: all players are hostile targets outside Nullfield areas."), false);
+                            }
+                            return entries.size();
+                        }))
+                        .then(Commands.literal("clear").executes(context -> {
+                            HiveWorldState.get(context.getSource().getServer()).clearWhitelist();
+                            context.getSource().sendSuccess(
+                                    () -> Component.literal("HIVE whitelist and legacy owner cleared. All players are now hostile targets outside Nullfields."),
+                                    true);
+                            return 1;
                         })))
                 .then(Commands.literal("owner")
                         .then(Commands.literal("set")
@@ -145,16 +223,40 @@ public final class HiveMod {
                                     var player = EntityArgument.getPlayer(context, "player");
                                     HiveWorldState.get(context.getSource().getServer()).setOwnerUuid(player.getStringUUID());
                                     context.getSource().sendSuccess(
-                                            () -> Component.literal("Protected HIVE owner set to "
-                                                    + player.getGameProfile().getName() + " (" + player.getStringUUID() + ")."), true);
+                                            () -> Component.literal("Legacy protected owner set to "
+                                                    + player.getGameProfile().getName() + ". This player is excluded from HIVE targeting."), true);
                                     return 1;
                                 })))
                         .then(Commands.literal("clear").executes(context -> {
                             HiveWorldState.get(context.getSource().getServer()).setOwnerUuid("");
                             context.getSource().sendSuccess(
-                                    () -> Component.literal("HIVE owner cleared. Player aggression remains disabled until an owner is set."),
+                                    () -> Component.literal("Legacy owner cleared. Explicit whitelist entries remain; all other players are hostile."),
                                     true);
                             return 1;
+                        })))
+                .then(Commands.literal("ward")
+                        .then(Commands.literal("status").executes(context -> {
+                            var source = context.getSource();
+                            HiveWorldState state = HiveWorldState.get(source.getServer());
+                            boolean protectedHere = state.isWardProtected(source.getLevel(),
+                                    BlockPos.containing(source.getPosition()));
+                            source.sendSuccess(() -> Component.literal("Nullfield Anchors: "
+                                    + state.getProtectionWardCount() + " placed; your current location is "
+                                    + (protectedHere ? "inside a protected 3x3 chunk area." : "not inside a protected area.")), false);
+                            return protectedHere ? 1 : 0;
+                        }))
+                        .then(Commands.literal("list").executes(context -> {
+                            var source = context.getSource();
+                            List<HiveWorldState.ProtectionWard> wards =
+                                    HiveWorldState.get(source.getServer()).getProtectionWards();
+                            source.sendSuccess(() -> Component.literal("Nullfield Anchors (" + wards.size() + "):"), false);
+                            for (HiveWorldState.ProtectionWard ward : wards) {
+                                source.sendSuccess(() -> Component.literal(
+                                        ward.ownerName() + " — " + ward.dimension() + " block "
+                                                + ward.x() + " " + ward.y() + " " + ward.z()
+                                                + " — centre chunk " + (ward.x() >> 4) + ", " + (ward.z() >> 4)), false);
+                            }
+                            return wards.size();
                         })))
                 .then(Commands.literal("spawn")
                         .then(Commands.literal("crawler").executes(context -> {
@@ -166,7 +268,7 @@ public final class HiveMod {
                             crawler.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
                             boolean added = level.addFreshEntity(crawler);
                             if (added) {
-                                source.sendSuccess(() -> Component.literal("HIVE crawler spawned."), true);
+                                source.sendSuccess(() -> Component.literal("HIVE Crawler spawned."), true);
                                 return 1;
                             }
                             return 0;
@@ -219,7 +321,8 @@ public final class HiveMod {
                             context.getSource().sendSuccess(() -> Component.literal(
                                     "HIVE has recorded " + state.getInfectedChunkCount()
                                             + " infected/active chunk coordinates; " + state.getSeededChunkCount()
-                                            + " chunks already checked for a natural seed."), false);
+                                            + " chunks already checked for a natural seed; "
+                                            + state.getProtectionWardCount() + " Nullfield Anchors."), false);
                             return state.getInfectedChunkCount();
                         }))
                         .then(Commands.literal("list").executes(context -> {
@@ -230,6 +333,13 @@ public final class HiveMod {
                                     "Recorded infected chunks (" + count + "/" + chunks.size() + "): "
                                             + (preview.isEmpty() ? "none" : preview)), false);
                             return count;
+                        })))
+                .then(Commands.literal("siege")
+                        .then(Commands.literal("status").executes(context -> {
+                            int sites = HiveWorldState.get(context.getSource().getServer()).getReclaimedColonySiteCount();
+                            context.getSource().sendSuccess(() -> Component.literal(
+                                    "Saved Spore colony reclamation sites: " + sites + "."), false);
+                            return sites;
                         })))
                 .then(Commands.literal("spore")
                         .then(Commands.literal("audit").executes(context -> {
@@ -255,9 +365,24 @@ public final class HiveMod {
                             return 1;
                         })))
                 .then(Commands.literal("infection")
+                        .then(Commands.literal("start").executes(context -> {
+                            HiveWorldState.get(context.getSource().getServer()).setSeedingPaused(false);
+                            context.getSource().sendSuccess(
+                                    () -> Component.literal("Autonomous HIVE world seeding enabled (subject to server config and growth state)."),
+                                    true);
+                            return 1;
+                        }))
+                        .then(Commands.literal("stop").executes(context -> {
+                            HiveWorldState.get(context.getSource().getServer()).setSeedingPaused(true);
+                            context.getSource().sendSuccess(
+                                    () -> Component.literal("New autonomous HIVE seed placement stopped. Existing colonies continue growing."),
+                                    true);
+                            return 1;
+                        }))
                         .then(Commands.literal("status").executes(context -> {
                             HiveWorldState state = HiveWorldState.get(context.getSource().getServer());
-                            String enabled = HiveConfig.NATURAL_SEEDING_ENABLED.get() ? "enabled" : "disabled";
+                            String enabled = HiveConfig.NATURAL_SEEDING_ENABLED.get() && !state.isSeedingPaused()
+                                    ? "enabled" : "disabled";
                             context.getSource().sendSuccess(() -> Component.literal(
                                     "Autonomous world seeding: " + enabled
                                             + "; seeded chunks: " + state.getSeededChunkCount()
@@ -266,7 +391,7 @@ public final class HiveMod {
                         }))
                         .then(Commands.literal("list").executes(context -> {
                             context.getSource().sendSuccess(() -> Component.literal(
-                                    "Strains: BIOMASS, CORE, BLIGHT and VEIN; structures: CABLE, NEST and CARAPACE. Organisms: CRAWLER, REAPER, BRUTE and SIEGEBREAKER."),
+                                    "Strains: BIOMASS, CORE, BLIGHT and VEIN. Structures: CABLE, NEST, CARAPACE, SPIRE, BASTION and NULLFIELD ANCHOR. Organisms: CRAWLER, REAPER, BRUTE and SIEGEBREAKER."),
                                     false);
                             return 1;
                         }))));

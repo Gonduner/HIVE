@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [" C ", "CBC", " I "],
+  "key": {
+    "C": {"item": "hive:hive_carapace"},
+    "B": {"item": "hive:hive_core"},
+    "I": {"item": "hive:hive_ichor"}
+  },
+  "result": {"id": "hive:hive_spire", "count": 2}
+}

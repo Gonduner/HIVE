@@ -91,6 +91,27 @@ tasks.register('decodeHiveTextures') {
                         if (seam) { r = 58 + noise; g = 9 + noise / 3; b = 13 + noise / 2 }
                         else { r = 13 + noise; g = 14 + noise; b = 18 + noise }
                     }
+                    if (style == 'spire') {
+                        boolean core = x >= 7 && x <= 8
+                        boolean ring = y % 5 == 0 && x >= 3 && x <= 12
+                        if (core) { r = 255; g = 34 + noise; b = 6 }
+                        else if (ring) { r = 128 + noise * 2; g = 12; b = 18 }
+                        else { r = 12 + noise; g = 10 + noise / 3; b = 14 + noise / 3 }
+                    }
+                    if (style == 'bastion') {
+                        boolean plate = x % 6 <= 1 || y % 6 <= 1
+                        boolean reactor = x >= 6 && x <= 9 && y >= 6 && y <= 9
+                        if (reactor) { r = 255; g = 30 + noise; b = 4 }
+                        else if (plate) { r = 74 + noise; g = 12; b = 18 + noise / 2 }
+                        else { r = 9 + noise / 2; g = 10 + noise / 3; b = 13 + noise / 3 }
+                    }
+                    if (style == 'nullfield') {
+                        boolean emitter = Math.abs(x - 7) <= 1 || Math.abs(y - 7) <= 1
+                        boolean corner = (x <= 2 || x >= 13) && (y <= 2 || y >= 13)
+                        if (emitter) { r = 220; g = 25 + noise; b = 8 }
+                        else if (corner) { r = 75 + noise; g = 80 + noise; b = 88 + noise }
+                        else { r = 7 + noise / 3; g = 9 + noise / 3; b = 13 + noise / 3 }
+                    }
                     if (style == 'crawler' || style == 'brute' || style == 'reaper') {
                         boolean eye = ((x == 7 || x == 12) && y >= 4 && y <= 7) || (style == 'brute' && (x == 49 || x == 54) && y >= 4 && y <= 8)
                         boolean stripe = y == 15 || y == 16 || (x + y) % (style == 'brute' ? 13 : (style == 'reaper' ? 9 : 19)) == 0
@@ -119,6 +140,9 @@ tasks.register('decodeHiveTextures') {
         writePattern(new File(blockTextureDir, "hive_cable.png"), 16, 16, "cable")
         writePattern(new File(blockTextureDir, "hive_nest.png"), 16, 16, "nest")
         writePattern(new File(blockTextureDir, "hive_carapace.png"), 16, 16, "carapace")
+        writePattern(new File(blockTextureDir, "hive_spire.png"), 16, 16, "spire")
+        writePattern(new File(blockTextureDir, "hive_bastion.png"), 16, 16, "bastion")
+        writePattern(new File(blockTextureDir, "hive_nullfield_anchor.png"), 16, 16, "nullfield")
         writePattern(new File(entityTextureDir, "hive_crawler.png"), 64, 32, "crawler")
         writePattern(new File(entityTextureDir, "hive_brute.png"), 64, 32, "brute")
         writePattern(new File(entityTextureDir, "hive_reaper.png"), 64, 32, "reaper")
