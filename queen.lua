@@ -153,7 +153,9 @@ local function sendWelcome(id, drone)
         queenId = queenId,
         role = drone.role,
         mode = state.infectionMode,
-        emergencyStop = state.emergencyStop
+        emergencyStop = state.emergencyStop,
+        ownerConfigured = state.owner.uuid ~= nil,
+        scanOk = state.playerScanStatus == "ONLINE"
     })
     rednet.send(id, message, C.protocol)
 end
@@ -244,6 +246,7 @@ local function playerScan()
     local online = {}
     local hostile = {}
     local ownerOnline = false
+    local ownerPosition = nil
 
     for _, value in pairs(players) do
         local name = type(value) == "string" and value or
@@ -266,6 +269,17 @@ local function playerScan()
 
             if state.owner.uuid and uuid and uuid == state.owner.uuid then
                 ownerOnline = true
+
+                if details and type(details.x) == "number"
+                    and type(details.y) == "number"
+                    and type(details.z) == "number" then
+                    ownerPosition = {
+                        x = details.x,
+                        y = details.y,
+                        z = details.z,
+                        dimension = details.dimension
+                    }
+                end
             elseif state.owner.uuid and uuid then
                 hostile[#hostile + 1] = item
             end
@@ -282,6 +296,7 @@ local function playerScan()
         scanOk = true,
         ownerConfigured = state.owner.uuid ~= nil,
         ownerOnline = ownerOnline,
+        ownerPosition = ownerPosition,
         hostilePlayers = hostile,
         scannedAt = os.clock()
     })
@@ -340,7 +355,9 @@ local function handleHeartbeat(sender, message)
         type = "ACK",
         version = C.version,
         mode = state.infectionMode,
-        emergencyStop = state.emergencyStop
+        emergencyStop = state.emergencyStop,
+        ownerConfigured = state.owner.uuid ~= nil,
+        scanOk = state.playerScanStatus == "ONLINE"
     }), C.protocol)
 end
 
