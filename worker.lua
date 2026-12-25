@@ -34,13 +34,45 @@ stats.nextSector = math.max(0, tonumber(stats.nextSector) or 0)
 stats.visited = stats.visited or {}
 stats.failed = stats.failed or {}
 
-local path = {}
+local NAV_FILE = "worker_navigation.txt"
+local savedNavigation = H.loadTable(NAV_FILE, { version = 1, path = {} })
+local path = type(savedNavigation.path) == "table" and savedNavigation.path or {}
 local convertedThisRun = 0
 local vegetationThisRun = 0
 local nextHeartbeat = 0
 local stopRequested = false
 local currentTask = "STARTING"
 local cycleReason = "STARTING"
+local recoveryRequested = false
+local navigationFault = nil
+
+for _, action in ipairs(path) do
+    if action ~= "F" and action ~= "L" and action ~= "R" then
+        navigationFault = "NAVIGATION_FILE_INVALID"
+        break
+    end
+end
+
+local function saveNavigation()
+    local ok = H.saveTable(NAV_FILE, {
+        version = 1,
+        path = path,
+        sector = stats.nextSector,
+        savedAt = os.clock()
+    })
+
+    if not ok then
+        navigationFault = "NAVIGATION_SAVE_FAILED"
+        stopRequested = true
+        cycleReason = navigationFault
+        H.report(queenId, "NAVIGATION_SAVE_FAILED", {
+            remainingActions = #path,
+            sector = stats.nextSector
+        })
+    end
+
+    return ok
+end
 
 local function showStatus(extra)
     term.setBackgroundColor(colors.black)
@@ -81,6 +113,8 @@ local function processQueen()
     elseif command == "ROLE_CHANGED" then
         stopRequested = true
         cycleReason = "ROLE_CHANGED"
+    elseif command == "RECOVER" then
+        recoveryRequested = true
     end
 
     return command
@@ -91,6 +125,7 @@ local function service(task)
     processQueen()
 
     if stopRequested then return false end
+    if recoveryRequested then return false, "QUEEN_RECOVERY_REQUESTED" end
 
     if not H.checkQueenLease() then
         stopRequested = true
@@ -147,13 +182,25 @@ local function waitForOwnerClearance(extraRadius)
 end
 
 local function turnLeft()
-    turtle.turnLeft()
+    local ok, reason = turtle.turnLeft()
+    if not ok then
+        stopRequested = true
+        cycleReason = "TURN_FAILED: " .. tostring(reason)
+        return false
+    end
     path[#path + 1] = "L"
+    return saveNavigation()
 end
 
 local function turnRight()
-    turtle.turnRight()
+    local ok, reason = turtle.turnRight()
+    if not ok then
+        stopRequested = true
+        cycleReason = "TURN_FAILED: " .. tostring(reason)
+        return false
+    end
     path[#path + 1] = "R"
+    return saveNavigation()
 end
 
 local function convertCurrentCell()
@@ -207,6 +254,10 @@ local function moveForward(task)
     end
 
     path[#path + 1] = "F"
+    if not saveNavigation() then
+        showStatus("NAVIGATION SAVE FAILED - SAFE HALT")
+        return false, "NAVIGATION_SAVE_FAILED"
+    end
     showStatus(task)
     return true
 end
@@ -290,9 +341,9 @@ end
 
 local function returnHome()
     heartbeat("RETURNING_TO_BASE")
-    showStatus("Retracing recorded route.")
+    showStatus("Retracing the saved route.")
 
-    for i = #path, 1, -1 do
+    while #path > 0 do
         if not waitForOwnerClearance(C.owner_safety.move_buffer or 1) then
             return false, cycleReason
         end
@@ -308,23 +359,36 @@ local function returnHome()
             return false, cycleReason
         end
 
-        local action = path[i]
+        local action = path[#path]
+        local moved, reason = true, nil
 
         if action == "F" then
-            local ok, reason = turtle.back()
-            if not ok then
-                H.report(queenId, "RETURN_FAILED", { reason = tostring(reason) })
-                showStatus("RETURN FAILED: " .. tostring(reason))
-                return false
-            end
+            moved, reason = turtle.back()
         elseif action == "L" then
-            turtle.turnRight()
+            moved, reason = turtle.turnRight()
         elseif action == "R" then
-            turtle.turnLeft()
+            moved, reason = turtle.turnLeft()
+        else
+            return false, "INVALID_NAVIGATION_ACTION"
+        end
+
+        if not moved then
+            H.report(queenId, "RETURN_FAILED", {
+                action = action,
+                reason = tostring(reason),
+                remainingActions = #path
+            })
+            showStatus("RETURN FAILED: " .. tostring(reason))
+            return false, reason
+        end
+
+        table.remove(path, #path)
+        if not saveNavigation() then
+            showStatus("NAVIGATION SAVE FAILED - SAFE HALT")
+            return false, "NAVIGATION_SAVE_FAILED"
         end
     end
 
-    path = {}
     return true
 end
 
@@ -387,8 +451,55 @@ local function dockAndUnload()
         " items. Output: " .. tostring(outputStatus))
 end
 
+local function recoverSavedPath()
+    if #path == 0 then return true end
+
+    H.report(queenId, "NAVIGATION_RECOVERY_REQUIRED", {
+        remainingActions = #path,
+        sector = stats.nextSector
+    })
+
+    while not stopRequested and not recoveryRequested do
+        heartbeat("RECOVERY_WAITING_FOR_OPERATOR")
+        processQueen()
+
+        if not H.checkQueenLease() then
+            stopRequested = true
+            cycleReason = "QUEEN_HEARTBEAT_LOST"
+            H.report(queenId, "QUEEN_LINK_LOST", {})
+            return false
+        end
+
+        showStatus("SAVED ROUTE FOUND. Queen command recover " ..
+            tostring(os.getComputerID()) .. " is required before moving.")
+        sleep(1)
+    end
+
+    if stopRequested then return false end
+    recoveryRequested = false
+
+    if not waitForOwnerClearance(C.owner_safety.move_buffer or 1) then
+        return false
+    end
+
+    local returned, reason = returnHome()
+    if not returned then
+        H.report(queenId, "WORKER_RECOVERY_FAILED", { reason = tostring(reason) })
+        showStatus("RECOVERY FAILED: " .. tostring(reason))
+        stopRequested = true
+        return false
+    end
+
+    dockAndUnload()
+    H.report(queenId, "WORKER_RECOVERED", {
+        sector = stats.nextSector
+    })
+    return true
+end
+
 local function sweepSector(sectorIndex, sectorX, sectorZ)
     path = {}
+    if not saveNavigation() then return false end
     convertedThisRun = 0
     vegetationThisRun = 0
     cycleReason = "SECTOR_COMPLETE"
@@ -461,9 +572,11 @@ local function sweepSector(sectorIndex, sectorX, sectorZ)
 
     if halted then
         -- Emergency stop, role change, or Queen-link loss means freeze in place.
-        -- Do not keep moving just to reach the docking chest.
-        path = {}
-        H.report(queenId, "WORKER_HALTED", { reason = cycleReason })
+        -- Keep the saved route so an operator can authorize recovery later.
+        H.report(queenId, "WORKER_HALTED", {
+            reason = cycleReason,
+            remainingActions = #path
+        })
         showStatus("SAFE HALT IN PLACE: " .. tostring(cycleReason))
     else
         local returnOK, returnReason = returnHome()
@@ -473,8 +586,10 @@ local function sweepSector(sectorIndex, sectorX, sectorZ)
             dockAndUnload()
         elseif stopRequested then
             halted = true
-            path = {}
-            H.report(queenId, "WORKER_HALTED", { reason = cycleReason })
+            H.report(queenId, "WORKER_HALTED", {
+                reason = cycleReason,
+                remainingActions = #path
+            })
             showStatus("SAFE HALT IN PLACE: " .. tostring(cycleReason))
         else
             H.report(queenId, "WORKER_STRANDED", { reason = tostring(returnReason) })
@@ -495,7 +610,8 @@ local function sweepSector(sectorIndex, sectorX, sectorZ)
             time = os.clock()
         }
         stats.nextSector = sectorIndex + 1
-    elseif returned and cycleReason ~= "INVENTORY_NEAR_FULL" then
+    elseif returned and cycleReason ~= "INVENTORY_NEAR_FULL"
+        and cycleReason ~= "QUEEN_RECOVERY_REQUESTED" then
         stats.failed[tostring(sectorIndex)] = cycleReason
         stats.nextSector = sectorIndex + 1
     end
@@ -530,11 +646,26 @@ print("Carry black concrete / blackstone for visible infection.")
 print("Output chest LEFT. Fuel chest BEHIND.")
 print("Owner safety radius: " .. tostring(C.owner_safety.radius) .. " blocks.")
 print("Requires fresh Player Detector scan and GPS fix when owner is nearby/online.")
+print("Saved navigation actions: " .. tostring(#path))
 sleep(2)
 
 H.sendHeartbeat(queenId, role, "BOOT")
 sleep(0.2)
 H.processMessages(queenId)
+
+if navigationFault then
+    while true do
+        heartbeat("NAVIGATION_FAULT_SAFE_HOLD")
+        showStatus("NAVIGATION FILE ERROR: " .. tostring(navigationFault) ..
+            ". Do not move this turtle until manually recovered.")
+        sleep(5)
+    end
+end
+
+if #path > 0 then
+    local recovered = recoverSavedPath()
+    if not recovered then return end
+end
 
 while not stopRequested do
     local sectorIndex = stats.nextSector
