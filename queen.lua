@@ -8,6 +8,28 @@ local DATA_FILE = "hive_memory.txt"
 local queenId = os.getComputerID()
 os.setComputerLabel("HIVE_QUEEN")
 
+local function loadNetworkKey()
+    if not fs.exists("hive_secret.txt") then return nil end
+
+    local handle = fs.open("hive_secret.txt", "r")
+    if not handle then return nil end
+
+    local key = handle.readAll()
+    handle.close()
+
+    key = string.gsub(key or "", "%s+", "")
+    if #key < 16 then return nil end
+    return key
+end
+
+local NETWORK_KEY = loadNetworkKey()
+
+if not NETWORK_KEY then
+    printError("HIVE: Missing or invalid hive_secret.txt.")
+    print("Run installer queen and keep the generated pairing key.")
+    return
+end
+
 local state = {
     drones = {},
     owner = { name = nil, uuid = nil },
@@ -98,11 +120,13 @@ local function sendWelcome(id, drone)
         queenId = queenId,
         role = drone.role,
         mode = state.infectionMode,
-        emergencyStop = state.emergencyStop
+        emergencyStop = state.emergencyStop,
+        auth = NETWORK_KEY
     }, C.protocol)
 end
 
 local function broadcast(message)
+    message.auth = NETWORK_KEY
     rednet.broadcast(message, C.protocol)
 end
 
@@ -270,7 +294,8 @@ local function handleHeartbeat(sender, message)
         type = "ACK",
         version = C.version,
         mode = state.infectionMode,
-        emergencyStop = state.emergencyStop
+        emergencyStop = state.emergencyStop,
+        auth = NETWORK_KEY
     }, C.protocol)
 end
 
@@ -301,7 +326,8 @@ local function handleReport(sender, message)
 end
 
 local function handleMessage(sender, message)
-    if type(message) ~= "table" or message.version ~= C.version then return end
+    if type(message) ~= "table" or message.version ~= C.version
+        or message.auth ~= NETWORK_KEY then return end
 
     if message.type == "JOIN" then
         handleJoin(sender, message)
