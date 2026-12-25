@@ -8,7 +8,7 @@ Autonomous CC:Tweaked turtle swarm for Minecraft 1.21.1.
 
 This release adds automatic role assignment, persistent Queen memory, a bounded Spore-cleanup Worker, a starter shelter Builder, and a stationary fuel Supplier.
 
-It is a controlled colony prototype, not yet an unlimited world-consuming system. It does not attack mobs, use player detection, mine ordinary terrain, or automatically generate fuel.
+This is a controlled colony prototype, not yet an unlimited world-consuming system. It does not attack mobs, use player detection, mine ordinary terrain, or automatically generate fuel.
 
 ## Files
 
@@ -16,7 +16,7 @@ It is a controlled colony prototype, not yet an unlimited world-consuming system
 - drone.lua — turtle registration and role launcher.
 - hive_config.lua — role order, safety allowlists, and operating limits.
 - hive_common.lua — shared networking, fuel, inventory, and safe block functions.
-- worker.lua — bounded 6-by-4 Spore/mycelium/sculk cleanup patrol with return-to-base.
+- worker.lua — growing bounded Spore/mycelium/sculk cleanup patrol with return-to-base.
 - builder.lua — builds a small three-sided shelter with a roof.
 - supplier.lua — moves fuel from a source chest to an output chest without moving.
 
@@ -39,41 +39,37 @@ The Queen remembers drone IDs and roles in hive_memory.txt. Rebooting the Queen 
 
 The Worker only digs exact block IDs listed in hive_config.lua. It does not dig unknown blocks, ordinary stone, ores, chests, spawners, Organite, or human remains. If an unknown block blocks its route, it stops the sweep and attempts to return home.
 
-The whitelist includes common Spore biomass and infested block IDs, rooted mycelium, rotten wood variants, vanilla mycelium, sculk, and sculk vein. The public Spore wiki lists these blocks; exact registry IDs can vary if a mod update changes them.
+The whitelist includes common Spore biomass and infested block IDs, rooted mycelium, rotten wood variants, vanilla mycelium, sculk, and sculk vein. The public Spore wiki lists these block families and IDs. A future mod update or a datapack can change a registry name; test in a disposable area first.
 
-The Worker sweeps a bounded 6-by-4 area and retraces its recorded path. It requires sufficient fuel before leaving. It does not dig the floor.
+The Worker sweeps an initial 6-by-4 area, then grows the next patrol area by two blocks in each dimension after a completed sweep, up to 32-by-32. It retraces its recorded path and does not dig the floor. If blocked by an unapproved block, it stops and returns.
 
-The Builder uses only the approved block list in hive_config.lua. It checks the build site before placing blocks. It builds one small three-sided shelter with a roof and an open entrance.
+The Builder uses only the approved block list in hive_config.lua. It checks its build site before placing blocks. It builds one small shelter with three lower walls, three upper walls, a roof, and a two-block-high open entrance.
 
 The Supplier is stationary. It transfers only coal, charcoal, coal blocks, and blaze rods from a front input chest to a rear output chest.
 
-## Worker docking layout
+## Worker / Supplier docking layout
 
-Place the Worker at its home position facing the work area:
+Arrange the fuel relay in a straight line. The Supplier faces north:
 
-- Fuel chest directly behind the Worker. It must contain only coal, charcoal, coal blocks, or blaze rods.
-- Material chest directly to the Worker's left. It receives collected materials.
-- Keep the 6-by-4 work sector flat, open, and away from cliffs, lava, water, and valuable builds.
-- The Worker checks that a chest is present before sucking fuel or dropping collected materials.
+- Fuel INPUT chest directly in front of the Supplier (north).
+- Supplier turtle in the middle, facing north.
+- Fuel OUTPUT chest directly behind the Supplier (south).
+- Worker turtle immediately south of the output chest, facing south into its work area. The output chest is directly behind the Worker.
+- Place the Worker's MATERIAL chest on its left (east, when it faces south).
 
-The Worker can refill from its own inventory or its rear fuel chest. The fuel still needs to be stocked in that chest; automated coal mining and fuel production are planned for a later phase.
+The fuel input chest must contain only coal, charcoal, coal blocks, or blaze rods. The Supplier automatically transfers those fuels to the output chest. The Worker takes fuel from the output chest when docked.
 
-## Supplier layout
+The fuel still needs to be put into the input chest. Automated coal/charcoal production is planned for a later phase.
 
-The Supplier stands between two containers:
-
-- Fuel input chest directly in front.
-- Fuel output chest directly behind.
-- Put only fuel items in the input chest.
-
-The Supplier does not move and does not consume fuel.
+The Worker checks that a standard chest, trapped chest, or barrel is present before sucking fuel or depositing materials. For the first test, use vanilla chests or barrels.
 
 ## Builder setup
 
 - Place the Builder at an open, flat build site.
-- Give it at least 8 blocks matching the approved build list in hive_config.lua.
-- The current starter shelter is small: three lower walls, four upper walls, and a roof block.
-- It needs open space around the turtle and above it.
+- Load at least 7 blocks matching the approved build list in hive_config.lua.
+- Keep the left, back, and right sides clear at ground level and at the upper level.
+- Keep the space above the turtle clear.
+- The Builder makes one starter shelter and then remains on standby.
 
 ## Install / update
 
@@ -81,7 +77,7 @@ CC:Tweaked HTTP must be enabled and raw.githubusercontent.com allowed in the ser
 
 ### Queen computer
 
-Download these files:
+Download:
 
 - wget https://raw.githubusercontent.com/Gonduner/HIVE/main/hive_config.lua hive_config.lua
 - wget https://raw.githubusercontent.com/Gonduner/HIVE/main/queen.lua queen.lua
@@ -90,40 +86,39 @@ Then run: queen
 
 ### Every turtle
 
-Download these files:
+Download:
 
 - wget https://raw.githubusercontent.com/Gonduner/HIVE/main/hive_config.lua hive_config.lua
 - wget https://raw.githubusercontent.com/Gonduner/HIVE/main/hive_common.lua hive_common.lua
 - wget https://raw.githubusercontent.com/Gonduner/HIVE/main/drone.lua drone.lua
-
-Also download the role program(s) that the Queen may assign:
-
 - wget https://raw.githubusercontent.com/Gonduner/HIVE/main/worker.lua worker.lua
 - wget https://raw.githubusercontent.com/Gonduner/HIVE/main/builder.lua builder.lua
 - wget https://raw.githubusercontent.com/Gonduner/HIVE/main/supplier.lua supplier.lua
 
 Then run: drone
 
-Stop the old scripts with Ctrl+T before updating them. Update the Queen and all turtles to the same release; Phase 2 version 2 devices do not communicate with Phase 1 version 1 scripts.
+Stop the old Phase 1 scripts with Ctrl+T before updating them. Update the Queen and all turtles to the same release; Phase 2 version 2 devices do not communicate with Phase 1 version 1 scripts.
 
 ## Test order
 
-1. Update Queen and the first turtle.
-2. Confirm the Queen assigns the first turtle WORKER.
-3. Put fuel in the rear chest and materials chest on the left.
-4. Start the Worker in a flat, disposable test area.
-5. Confirm it returns to base and reports its purged block count.
-6. Add a second wireless turtle to test BUILDER.
-7. Add a third wireless turtle to test SUPPLIER.
+1. Stop the old Phase 1 Queen and drone programs.
+2. Update the Queen and the first turtle with every required Phase 2 file.
+3. Restart the Queen, then run drone on the first turtle.
+4. Confirm the Queen assigns the first turtle WORKER.
+5. Set up the rear fuel chest and left material chest exactly as described.
+6. Stock the Supplier's input chest with coal and place a Supplier turtle between the input/output chests to automate the fuel relay.
+7. Test the Worker in a flat, disposable 6-by-4 area before allowing it to expand.
+8. Add a second wireless turtle and load it with 7 approved building blocks to test BUILDER.
+9. Add a third turtle to test SUPPLIER.
 
 ## Not included yet
 
-- Long-range coordinate/GPS navigation and map memory.
-- Unlimited frontier expansion across chunks.
-- Automated coal/charcoal production.
-- Supplier delivery directly to moving Workers.
+- GPS/world-coordinate mapping and multi-sector navigation.
+- Unlimited frontier expansion across chunks or dimensions.
+- Automated coal/charcoal production and resource mining.
+- Supplier delivery of building materials to Builders.
 - Soldier combat and Advanced Peripherals player detection.
-- Automatic structure selection and large procedural megastructures.
-- Spore mob combat, entity detection, and threat classification.
+- Large procedural megastructures and threat classification.
+- Automated food, tool, and repair logistics.
 
 These will be added after the bounded colony loop is verified in the target modpack.
