@@ -11,7 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -99,10 +98,7 @@ final class HiveGrowth {
         if (chanceDenominator < 1 || maxTargets < 1) return;
         if (random.nextInt(chanceDenominator) != 0) return;
 
-        AABB playerSafetyBox = new AABB(source).inflate(PLAYER_SAFE_RADIUS);
-        if (!level.getEntitiesOfClass(ServerPlayer.class, playerSafetyBox).isEmpty()) {
-            return;
-        }
+        if (!isClearOfPlayers(level, source)) return;
 
         List<Direction> directions = new ArrayList<>(List.of(Direction.values()));
         int attempts = Math.min(maxTargets, directions.size());
@@ -115,6 +111,8 @@ final class HiveGrowth {
             // Never force-load a neighbouring chunk just to spread infection.
             if (!level.hasChunkAt(targetPos)) continue;
 
+            if (!isClearOfPlayers(level, targetPos)) continue;
+
             BlockState target = level.getBlockState(targetPos);
             if (level.getBlockEntity(targetPos) != null) continue;
             if (!isInfectionTarget(target)) continue;
@@ -122,6 +120,11 @@ final class HiveGrowth {
             level.setBlockAndUpdate(targetPos, HiveMod.HIVE_BIOMASS.get().defaultBlockState());
             converted++;
         }
+    }
+
+    private static boolean isClearOfPlayers(ServerLevel level, BlockPos pos) {
+        AABB safetyBox = new AABB(pos).inflate(PLAYER_SAFE_RADIUS);
+        return level.getEntitiesOfClass(ServerPlayer.class, safetyBox).isEmpty();
     }
 
     static boolean isInfectionTarget(BlockState state) {
