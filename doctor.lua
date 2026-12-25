@@ -1,0 +1,121 @@
+-- HIVE DIAGNOSTICS
+-- Run with: doctor
+-- Checks local CC:Tweaked hardware, network, files, and optional Advanced Peripherals.
+
+local C = require("hive_config")
+local failures = 0
+local warnings = 0
+
+local function pass(label, detail)
+    print("[ OK ] " .. label .. (detail and (": " .. tostring(detail)) or ""))
+end
+
+local function warn(label, detail)
+    warnings = warnings + 1
+    print("[WARN] " .. label .. (detail and (": " .. tostring(detail)) or ""))
+end
+
+local function fail(label, detail)
+    failures = failures + 1
+    print("[FAIL] " .. label .. (detail and (": " .. tostring(detail)) or ""))
+end
+
+term.clear()
+term.setCursorPos(1, 1)
+print("========== HIVE DIAGNOSTICS ==========")
+print("Release: " .. C.release)
+print("Computer ID: " .. tostring(os.getComputerID()))
+print("Computer label: " .. tostring(os.getComputerLabel() or "UNLABELLED"))
+print("CraftOS: " .. tostring(os.version()))
+print("--------------------------------------")
+
+if turtle then
+    pass("Device type", "Turtle")
+    local fuel = turtle.getFuelLevel()
+    pass("Fuel", fuel)
+
+    local left = turtle.getEquippedLeft()
+    local right = turtle.getEquippedRight()
+    pass("Left upgrade", left and left.name or "None")
+    pass("Right upgrade", right and right.name or "None")
+
+    if left and left.name and string.find(left.name, "modem") then
+        pass("Wireless modem upgrade", "left")
+    elseif right and right.name and string.find(right.name, "modem") then
+        pass("Wireless modem upgrade", "right")
+    else
+        warn("Wireless modem upgrade", "No equipped modem detected")
+    end
+else
+    pass("Device type", "Computer")
+end
+
+local modem = peripheral.find("modem")
+if modem then pass("Modem peripheral", "Found") else fail("Modem peripheral", "No modem attached") end
+
+if rednet.isOpen() then
+    pass("Rednet", "Open")
+else
+    warn("Rednet", "Not open yet; the HIVE program opens it during startup")
+end
+
+if http and http.get then
+    pass("HTTP API", "Available")
+else
+    fail("HTTP API", "Disabled in CC:Tweaked configuration")
+end
+
+local required = {
+    "hive_config.lua",
+    "startup.lua"
+}
+
+if turtle then
+    required[#required + 1] = "hive_common.lua"
+    required[#required + 1] = "drone.lua"
+    required[#required + 1] = "worker.lua"
+    required[#required + 1] = "builder.lua"
+    required[#required + 1] = "supplier.lua"
+    required[#required + 1] = "soldier.lua"
+else
+    required[#required + 1] = "queen.lua"
+end
+
+for _, name in ipairs(required) do
+    if fs.exists(name) then
+        pass("File " .. name)
+    else
+        fail("Missing file", name)
+    end
+end
+
+local detector = peripheral.find(C.player_detector_type)
+if detector then
+    pass("Advanced Peripherals player detector", C.player_detector_type)
+
+    if detector.getOnlinePlayers and detector.getPlayer then
+        pass("Player Detector API", "getOnlinePlayers / getPlayer")
+    else
+        warn("Player Detector API", "Expected methods were not exposed")
+    end
+else
+    warn("Advanced Peripherals player detector", "Not connected to this computer")
+end
+
+if turtle then
+    if fs.exists("hive_mode.txt") then
+        pass("Infection mode file", "Present")
+    else
+        warn("Infection mode file", "Will use default mode " .. C.infection.default_mode)
+    end
+end
+
+print("--------------------------------------")
+print("Failures: " .. tostring(failures))
+print("Warnings: " .. tostring(warnings))
+
+if failures == 0 then
+    print("Local checks passed. This does not replace an in-game behaviour test.")
+else
+    printError("Fix failed checks before deploying this device.")
+end
