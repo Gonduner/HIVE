@@ -7,7 +7,9 @@ local H = {
     lastQueenAck = os.clock(),
     lastHeartbeat = 0,
     emergency = false,
-    roleChanged = false
+    roleChanged = false,
+    sequence = 0,
+    lastSequences = {}
 }
 
 local function loadNetworkKey()
@@ -29,10 +31,12 @@ H.networkKey = loadNetworkKey()
 function H.signMessage(message)
     if type(message) ~= "table" or not H.networkKey then return false end
 
+    H.sequence = H.sequence + 1
     message.senderId = os.getComputerID()
+    message.sequence = H.sequence
     message.issuedAt = os.epoch and os.epoch("utc") or (os.time() * 1000)
     message.auth = nil
-    message.auth = Crypto.hmac(H.networkKey, textutils.serialize(message))
+    message.auth = Crypto.hmac(H.networkKey, Crypto.canonical(message))
     return true
 end
 
@@ -44,12 +48,17 @@ function H.verifyMessage(message, expectedSender)
     local now = os.epoch and os.epoch("utc") or (os.time() * 1000)
     if math.abs(now - message.issuedAt) > 60000 then return false end
 
+    local previous = H.lastSequences[expectedSender] or 0
+    if message.sequence <= previous then return false end
+
     local supplied = message.auth
     message.auth = nil
-    local expected = Crypto.hmac(H.networkKey, textutils.serialize(message))
+    local expected = Crypto.hmac(H.networkKey, Crypto.canonical(message))
     message.auth = supplied
 
-    return supplied == expected
+    if supplied ~= expected then return false end
+    H.lastSequences[expectedSender] = message.sequence
+    return true
 end
 
 local function safeString(value)
