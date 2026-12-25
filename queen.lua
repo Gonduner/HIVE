@@ -271,12 +271,21 @@ local function playerScan()
 
             online[#online + 1] = item
 
-            if state.owner.uuid and uuid and uuid == state.owner.uuid then
+            local uuidMatchesOwner = state.owner.uuid and uuid
+                and uuid == state.owner.uuid
+            local unresolvedOwnerName = state.owner.uuid and not uuid
+                and state.owner.name
+                and string.lower(name) == string.lower(state.owner.name)
+
+            if uuidMatchesOwner or unresolvedOwnerName then
+                -- If the registered username is visible but UUID/position lookup
+                -- is incomplete, treat the owner as nearby/unknown and fail closed.
                 ownerOnline = true
 
                 if details and type(details.x) == "number"
                     and type(details.y) == "number"
-                    and type(details.z) == "number" then
+                    and type(details.z) == "number"
+                    and type(details.dimension) == "string" then
                     ownerPosition = {
                         x = details.x,
                         y = details.y,
