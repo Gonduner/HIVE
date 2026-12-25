@@ -31,6 +31,14 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 - [ ] Have a second test player join; verify it is listed as hostile only if its UUID resolves.
 - [ ] Change the owner's username (if possible) and confirm UUID matching still protects the same account.
 - [ ] Test detector range and cross-dimensional settings; verify players outside detector visibility are not silently assumed to be scanned.
+- [ ] Set up a four-computer GPS constellation in the Worker dimension and keep its hosts loaded.
+- [ ] Run gps locate 2 false on the Worker; verify it returns coordinates.
+- [ ] Confirm doctor reports a valid GPS fix on the Worker.
+- [ ] With owner online, confirm Worker reports OWNER_SAFE_HOLD if Player Detector scan or GPS is unavailable.
+- [ ] Stand within 32 blocks of the Worker; confirm it holds and performs no movement or block conversion.
+- [ ] Move outside the 32-block radius; confirm it resumes after the next fresh Player Detector scan.
+- [ ] Test with owner in a different dimension; confirm multidimensional detection reports the correct dimension and Worker does not treat the owner as nearby in its configured dimension.
+- [ ] Test an incomplete owner record (UUID visible but coordinates unavailable); confirm Worker holds rather than assuming safe.
 
 ## Stage D – Worker in BIOMASS mode
 
