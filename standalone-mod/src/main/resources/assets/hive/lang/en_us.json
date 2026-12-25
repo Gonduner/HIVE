@@ -10,5 +10,6 @@
   "item.hive.hive_ichor": "HIVE Ichor",
   "entity.hive.hive_crawler": "HIVE Crawler",
   "entity.hive.hive_brute": "HIVE Brute",
-  "block.hive.hive_vein": "HIVE Vein"
+  "block.hive.hive_vein": "HIVE Vein",
+  "entity.hive.hive_reaper": "HIVE Reaper"
 }
