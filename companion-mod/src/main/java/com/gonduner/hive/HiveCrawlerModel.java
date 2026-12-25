@@ -11,7 +11,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-public final class HiveCrawlerModel extends HierarchicalModel<HiveCrawlerEntity> {
+public final class HiveCrawlerModel<T extends HiveCrawlerEntity> extends HierarchicalModel<T> {
     public static final ModelLayerLocation LAYER_LOCATION =
             new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(HiveMod.MOD_ID, "hive_crawler"), "main");
 
@@ -85,7 +85,7 @@ public final class HiveCrawlerModel extends HierarchicalModel<HiveCrawlerEntity>
     }
 
     @Override
-    public void setupAnim(HiveCrawlerEntity entity, float limbSwing, float limbSwingAmount,
+    public void setupAnim(T entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
         head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
         head.xRot = headPitch * Mth.DEG_TO_RAD;
