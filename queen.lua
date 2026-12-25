@@ -100,6 +100,8 @@ state.totalPurged = state.totalPurged or 0
 state.totalBuilds = state.totalBuilds or 0
 state.onlinePlayers = state.onlinePlayers or {}
 state.hostilePlayers = state.hostilePlayers or {}
+state.raidArmed = state.raidArmed == true
+state.raidModeActive = state.raidModeActive == true
 
 -- os.clock() values cannot be carried across computer reboots.
 for _, drone in pairs(state.drones) do
@@ -170,6 +172,8 @@ local function drawStatus()
         " | NETWORK: " .. (rednet.isOpen() and "ONLINE" or "OFFLINE"))
     print("Emergency: " .. (state.emergencyStop and "LATCHED" or "CLEAR"))
     print("Infection mode: " .. tostring(state.infectionMode))
+    print("RAID protocol: " .. (state.raidArmed and "ARMED" or "DISARMED") ..
+        (state.raidModeActive and " / OVERDRIVE ACTIVE" or ""))
     print("Registered drones: " .. tostring(countDrones()) ..
         " | Online: " .. tostring((function()
             local total = 0
@@ -302,6 +306,23 @@ local function playerScan()
     state.hostilePlayers = hostile
     state.playerScanStatus = "ONLINE"
 
+    local raidModeChanged = false
+    if state.raidArmed and #hostile > 0 and not state.emergencyStop then
+        if not state.raidModeActive then
+            state.preRaidMode = state.infectionMode
+            state.raidModeActive = true
+        end
+        if state.infectionMode ~= "OVERDRIVE" then
+            state.infectionMode = "OVERDRIVE"
+            raidModeChanged = true
+        end
+    elseif state.raidModeActive and #hostile == 0 then
+        state.raidModeActive = false
+        state.infectionMode = state.preRaidMode or C.infection.default_mode
+        state.preRaidMode = nil
+        raidModeChanged = true
+    end
+
     broadcast({
         type = "PLAYER_STATE",
         version = C.version,
@@ -315,6 +336,18 @@ local function playerScan()
 
     if #hostile > 0 then
         state.lastEvent = "HOSTILE_PLAYER_DETECTED"
+    elseif raidModeChanged then
+        state.lastEvent = "RAID_PROTOCOL_STANDBY"
+    end
+
+    if raidModeChanged then
+        broadcast({
+            type = "HIVE_MODE",
+            version = C.version,
+            mode = state.infectionMode,
+            raidActive = state.raidModeActive,
+            reason = state.raidModeActive and "HOSTILE_PLAYER_DETECTED" or "HOSTILES_CLEAR"
+        })
     end
 
     saveState()
@@ -427,7 +460,11 @@ local function commandHelp()
     print("  owner <username>       Register exactly one protected player by UUID")
     print("  owner clear            Remove the registered owner")
     print("  mode biomass           Convert Spore/mycelium/sculk targets")
-    print("  mode world confirm     Also convert configured natural terrain")
+    print("  mode world confirm     Convert configured natural terrain")
+    print("  mode overdrive confirm Six-sided infection and wider expansion")
+    print("  raid arm               Auto-enable OVERDRIVE when hostile players are detected")
+    print("  raid disarm            Disable automatic hostile-player response")
+    print("  raid status            Show automatic response state")
     print("  mode off               Disable all block conversion")
     print("  role <id> <role>       Change a drone role")
     print("  recover <id>           Authorize saved-route recovery for a Worker")
@@ -471,12 +508,19 @@ local function setMode(mode)
         return
     end
 
-    if mode == "WORLD" then
-        print("WARNING: WORLD mode replaces listed natural terrain with black HIVE blocks.")
-        print("This is destructive. It should only be used in a backed-up test world.")
+    if mode == "WORLD" or mode == "OVERDRIVE" then
+        print("WARNING: " .. mode .. " replaces configured natural terrain with HIVE blocks.")
+        print("OVERDRIVE also converts side faces and expands the Worker patrol radius.")
+        print("Use this only in a backed-up test world.")
     end
 
-    state.infectionMode = mode
+    if state.raidModeActive and mode ~= "OVERDRIVE" then
+        state.preRaidMode = mode
+        state.infectionMode = "OVERDRIVE"
+        print("Base mode saved as " .. mode .. "; RAID keeps OVERDRIVE active while hostile players are detected.")
+    else
+        state.infectionMode = mode
+    end
     state.lastEvent = "INFECTION_MODE_" .. mode
     saveState()
 
@@ -593,10 +637,45 @@ local function processCommand(line)
             print("Usage: owner <online Minecraft username> | owner clear")
         end
     elseif command == "mode" then
-        if string.lower(args[2] or "") == "world" and string.lower(args[3] or "") ~= "confirm" then
-            printError("To enable terrain conversion, type: mode world confirm")
+        local requestedMode = string.upper(args[2] or "")
+        if (requestedMode == "WORLD" or requestedMode == "OVERDRIVE")
+            and string.lower(args[3] or "") ~= "confirm" then
+            printError("This mode is destructive. Type: mode " ..
+                string.lower(requestedMode) .. " confirm")
         else
-            setMode(args[2])
+            setMode(requestedMode)
+        end
+    elseif command == "raid" then
+        local action = string.lower(args[2] or "")
+        if action == "arm" then
+            state.raidArmed = true
+            state.lastEvent = "RAID_PROTOCOL_ARMED"
+            saveState()
+            print("RAID protocol ARMED. Detected non-owner players will trigger OVERDRIVE.")
+            print("Owner UUID protection and Worker proximity exclusion remain active.")
+        elseif action == "disarm" then
+            state.raidArmed = false
+            if state.raidModeActive then
+                state.raidModeActive = false
+                state.infectionMode = state.preRaidMode or C.infection.default_mode
+                state.preRaidMode = nil
+                broadcast({
+                    type = "HIVE_MODE",
+                    version = C.version,
+                    mode = state.infectionMode,
+                    raidActive = false,
+                    reason = "RAID_DISARMED"
+                })
+            end
+            state.lastEvent = "RAID_PROTOCOL_DISARMED"
+            saveState()
+            print("RAID protocol DISARMED. Normal infection mode restored.")
+        elseif action == "status" then
+            print("RAID armed: " .. tostring(state.raidArmed))
+            print("OVERDRIVE active: " .. tostring(state.raidModeActive))
+            print("Base mode: " .. tostring(state.preRaidMode or state.infectionMode))
+        else
+            print("Usage: raid arm | raid disarm | raid status")
         end
     elseif command == "shutdown" then
         emergencyShutdown()
