@@ -19,6 +19,7 @@ final class HiveGrowth {
     // Spread pauses near every player, not just the registered owner. This avoids
     // deliberately growing HIVE blocks into a player's immediate personal space.
     static final int PLAYER_SAFE_RADIUS = 24;
+    private static volatile boolean growthEnabled = true;
 
     private static final Set<Block> VANILLA_TARGETS = Set.of(
             Blocks.DIRT,
@@ -93,8 +94,17 @@ final class HiveGrowth {
     private HiveGrowth() {
     }
 
+    static void setGrowthEnabled(boolean enabled) {
+        growthEnabled = enabled;
+    }
+
+    static boolean isGrowthEnabled() {
+        return growthEnabled;
+    }
+
     static void spread(ServerLevel level, BlockPos source, RandomSource random,
                        int chanceDenominator, int maxTargets) {
+        if (!growthEnabled) return;
         if (chanceDenominator < 1 || maxTargets < 1) return;
         if (random.nextInt(chanceDenominator) != 0) return;
 
