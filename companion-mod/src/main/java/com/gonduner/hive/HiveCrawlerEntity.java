@@ -1,5 +1,6 @@
 package com.gonduner.hive;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
@@ -62,6 +63,25 @@ public final class HiveCrawlerEntity extends Monster {
             return false;
         }
         return super.canAttack(target);
+    }
+
+    @Override
+    public void tick() {
+        // The global emergency pause freezes existing Crawlers as well as preventing
+        // new nests/spread. Re-check the saved owner on every tick so changing the
+        // whitelist cannot leave a crawler pursuing a player who has just been protected.
+        if (!level().isClientSide && level() instanceof ServerLevel serverLevel) {
+            boolean paused = !HiveGrowth.isGrowthEnabled(serverLevel);
+            setNoAi(paused);
+            if (paused) {
+                setTarget(null);
+                getNavigation().stop();
+            } else if (getTarget() instanceof Player player
+                    && !HiveWorldState.isHostilePlayer(player)) {
+                setTarget(null);
+            }
+        }
+        super.tick();
     }
 
     @Override
