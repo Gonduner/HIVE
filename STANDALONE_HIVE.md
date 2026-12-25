@@ -14,11 +14,13 @@ This module is a standalone world infection. It does not load or call CC:Tweaked
 
 The autonomous world infection director periodically checks selected terrain around active players, at a configurable offset. It only checks already-loaded chunks and only places HIVE on eligible natural surface blocks. Each chunk is checked once and that history is saved.
 
-A new seed is usually Biomass; approximately one in twelve seed placements is a stronger Core by default. Those blocks then use random-tick spread. Cores can create Brood Nests, which grow tendrils/carapace and produce native Crawlers and rare Brutes.
+A new seed is usually Biomass; approximately one in twelve seed placements is a stronger Core by default. Those blocks then use random-tick spread. Cores can create Brood Nests, which grow tendrils/carapace and produce Crawlers, anti-Spore Reapers and rare Brutes.
+
+HIVE's combat AI recognises hostile mobs registered under the `spore` entity namespace and prioritises them over ordinary monsters. Reapers are faster hunters produced by Nests. Blight is an anti-Spore front: it converts configured Spore biomass blocks and damages nearby Spore monsters. Compatibility is namespace-based rather than tied to Spore's internal Java classes; test with the exact installed Spore build.
 
 This gives HIVE an independent life cycle:
 
-world seeding -> biomass/core patch -> spread -> nest -> crawler/brute brood -> more territory defence
+world seeding -> biomass/core patch -> adaptive spread -> nest -> crawler/reaper/brute brood -> Spore-front combat -> more territory defence
 
 It is deliberately not a force-loaded instant world takeover. Infection progresses in active chunks and pauses close to players.
 
