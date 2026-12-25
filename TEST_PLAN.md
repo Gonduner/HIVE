@@ -12,7 +12,9 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 - [ ] Confirm Queen installer downloads hive_raid.lua and doctor checks it.
 - [ ] Confirm all devices use protocol V4 and old V3 devices do not join.
 - [ ] Confirm the public repository contains no hive_secret.txt.
-- [ ] Confirm GitHub Actions Lua 5.2 syntax and crypto tests pass.
+- [ ] Confirm GitHub Actions Lua 5.2 syntax, crypto, common-library and RAID tests pass.
+- [ ] Build the companion NeoForge mod successfully in GitHub Actions.
+- [ ] Install the companion JAR on the server and every client; confirm both HIVE blocks appear in the creative tab.
 
 ## Stage B – network and role registration
 
@@ -61,6 +63,12 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 - [ ] Confirm it returns to base, unloads salvage, preserves palette/tool/fuel, and saves worker_stats.txt.
 - [ ] Confirm the next run advances to a new spiral sector after a completed sector.
 - [ ] Confirm a blocked sector is recorded and the Worker does not repeatedly wander indefinitely.
+- [ ] With the companion mod installed, convert a Spore block into hive:hive_biomass and confirm it begins spreading within loaded chunks.
+- [ ] Confirm HIVE Biomass only replaces the natural/Spore allowlist.
+- [ ] Place a chest, machine, ore, block entity and unknown mod block next to HIVE Biomass; confirm none are replaced.
+- [ ] Confirm natural growth pauses when any player is within 24 blocks of the source or target.
+- [ ] Confirm growth does not force-load an adjacent unloaded chunk.
+- [ ] Compare HIVE Biomass and HIVE Core growth in an isolated test patch.
 
 ## Stage E – emergency shutdown
 
@@ -89,6 +97,7 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 - [ ] Confirm known biomass and configured natural terrain are converted on all six faces.
 - [ ] Confirm stone, ores, chests, machines, unknown blocks and structures remain protected.
 - [ ] Confirm the Worker patrol limit increases from 4 to 8 and it has enough fuel/material.
+- [ ] Confirm the companion mod's natural spread is separate from the Queen's Worker mode and remains limited to its own safe allowlist.
 - [ ] Run `mode off`; confirm no conversion occurs.
 
 ## Stage H – WORLD mode and backup
