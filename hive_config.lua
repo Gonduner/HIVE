@@ -5,9 +5,9 @@
 
 local C = {}
 
-C.release = "3.0.0-rc2"
-C.protocol = "HIVE_ORGANISM_V3"
-C.version = 3
+C.release = "3.0.0-rc3"
+C.protocol = "HIVE_ORGANISM_V4"
+C.version = 4
 
 C.heartbeat_interval = 2
 C.heartbeat_timeout = 18
@@ -49,6 +49,8 @@ C.worker = {
     width = 6,
     rows = 4,
     max_sector_radius = 4,
+    overdrive_sector_radius = 8,
+    overdrive_cycle_delay = 1,
     reserve_fuel = 16,
     minimum_start_fuel = 80,
     max_salvage_slots = 10,
@@ -70,6 +72,7 @@ C.infection = {
     modes = {
         BIOMASS = true,
         WORLD = true,
+        OVERDRIVE = true,
         OFF = true
     },
 
