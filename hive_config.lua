@@ -1,22 +1,38 @@
 -- HIVE CONFIGURATION
--- Phase 2.1: faster patrol, low-vegetation clearing, and inventory-aware docking.
+-- Release 3.0.0: Ravager-inspired techno-organic colony.
+-- Edit this file only for permanent hardware/palette settings.
+-- Owner UUID is registered from the Queen console and stored separately.
 
 local C = {}
 
+C.release = "3.0.0"
 C.protocol = "HIVE_ORGANISM_V3"
-C.version = 2
+C.version = 3
+
 C.heartbeat_interval = 2
-C.offline_timeout = 20
+C.heartbeat_timeout = 18
+C.player_scan_interval = 3
+
+C.player_detector_type = "player_detector"
+C.require_owner_registration_for_combat = true
+C.combat_enabled = false -- Sentinel alerts only until GPS/player combat is tested.
 
 C.role_sequence = {
     "WORKER",
     "BUILDER",
     "SUPPLIER",
+    "SOLDIER",
     "WORKER",
     "WORKER",
     "BUILDER",
-    "SUPPLIER",
-    "WORKER"
+    "SUPPLIER"
+}
+
+C.valid_roles = {
+    WORKER = true,
+    BUILDER = true,
+    SUPPLIER = true,
+    SOLDIER = true
 }
 
 C.worker = {
@@ -25,56 +41,84 @@ C.worker = {
     max_width = 32,
     max_rows = 32,
     growth_step = 2,
-    minimum_start_fuel = 80,
     reserve_fuel = 16,
+    minimum_start_fuel = 80,
     max_salvage_slots = 10,
     cycle_delay = 3,
-    dig_delay = 0.05
+    dig_delay = 0.05,
+    queen_lease_timeout = 25
 }
 
-C.supplier = {
-    transfer_interval = 3
+C.infection = {
+    default_mode = "BIOMASS",
+    modes = {
+        BIOMASS = true,
+        WORLD = true,
+        OFF = true
+    },
+
+    -- These are the HIVE's visible black "goo" blocks.
+    -- Workers must carry at least one of these items to replace an infection target.
+    palette = {
+        "minecraft:black_concrete",
+        "minecraft:blackstone",
+        "minecraft:polished_blackstone_bricks"
+    },
+
+    -- Only known hostile biomass / mycelial / sculk blocks are converted in BIOMASS mode.
+    biomass_targets = {
+        ["minecraft:mycelium"] = true,
+        ["minecraft:sculk"] = true,
+        ["minecraft:sculk_vein"] = true,
+
+        ["spore:biomass_block"] = true,
+        ["spore:calcified_biomass_block"] = true,
+        ["spore:gastric_biomass_block"] = true,
+        ["spore:sicken_biomass_block"] = true,
+        ["spore:membrane_block"] = true,
+        ["spore:rooted_biomass"] = true,
+        ["spore:rooted_mycelium"] = true,
+        ["spore:freeze_burned_biomass"] = true,
+
+        ["spore:rotten_log"] = true,
+        ["spore:rotten_planks"] = true,
+        ["spore:rotten_scraps"] = true,
+        ["spore:rotten_slab"] = true,
+        ["spore:rotten_stair"] = true,
+
+        ["spore:infested_bricks"] = true,
+        ["spore:infested_clay"] = true,
+        ["spore:infested_cobbled_deepslate"] = true,
+        ["spore:infested_cobblestone"] = true,
+        ["spore:infested_deepslate"] = true,
+        ["spore:infested_dirt"] = true,
+        ["spore:infested_end_stone"] = true,
+        ["spore:infested_gravel"] = true,
+        ["spore:infested_netherrack"] = true,
+        ["spore:infested_red_sand"] = true,
+        ["spore:infested_sand"] = true,
+        ["spore:infested_soul_sand"] = true,
+        ["spore:infested_stone"] = true,
+        ["spore:infested_stone_bricks"] = true
+    },
+
+    -- WORLD mode is deliberately opt-in because it irreversibly converts terrain.
+    world_targets = {
+        ["minecraft:dirt"] = true,
+        ["minecraft:grass_block"] = true,
+        ["minecraft:coarse_dirt"] = true,
+        ["minecraft:rooted_dirt"] = true,
+        ["minecraft:podzol"] = true,
+        ["minecraft:mycelium"] = true,
+        ["minecraft:sand"] = true,
+        ["minecraft:red_sand"] = true,
+        ["minecraft:gravel"] = true,
+        ["minecraft:clay"] = true
+    }
 }
 
--- Infection blocks: only these exact blocks count as biomass purging.
-C.purge_blocks = {
-    ["minecraft:mycelium"] = true,
-    ["minecraft:sculk"] = true,
-    ["minecraft:sculk_vein"] = true,
-
-    ["spore:biomass_block"] = true,
-    ["spore:calcified_biomass_block"] = true,
-    ["spore:gastric_biomass_block"] = true,
-    ["spore:sicken_biomass_block"] = true,
-    ["spore:membrane_block"] = true,
-    ["spore:rooted_biomass"] = true,
-    ["spore:rooted_mycelium"] = true,
-    ["spore:freeze_burned_biomass"] = true,
-
-    ["spore:rotten_log"] = true,
-    ["spore:rotten_planks"] = true,
-    ["spore:rotten_scraps"] = true,
-    ["spore:rotten_slab"] = true,
-    ["spore:rotten_stair"] = true,
-
-    ["spore:infested_bricks"] = true,
-    ["spore:infested_clay"] = true,
-    ["spore:infested_cobbled_deepslate"] = true,
-    ["spore:infested_cobblestone"] = true,
-    ["spore:infested_deepslate"] = true,
-    ["spore:infested_dirt"] = true,
-    ["spore:infested_end_stone"] = true,
-    ["spore:infested_gravel"] = true,
-    ["spore:infested_netherrack"] = true,
-    ["spore:infested_red_sand"] = true,
-    ["spore:infested_sand"] = true,
-    ["spore:infested_soul_sand"] = true,
-    ["spore:infested_stone"] = true,
-    ["spore:infested_stone_bricks"] = true
-}
-
--- Harmless low vegetation that may be cleared to keep a patrol route open.
--- These are NOT counted as Spore biomass.
+-- Low vegetation which can safely be cleared as a movement obstruction.
+-- These are not counted as HIVE infection conversions.
 C.soft_clear_blocks = {
     ["minecraft:short_grass"] = true,
     ["minecraft:fern"] = true,
@@ -104,20 +148,10 @@ C.container_blocks = {
     ["minecraft:barrel"] = true
 }
 
-C.floor_priority = {
-    "minecraft:polished_blackstone_bricks",
-    "minecraft:blackstone",
-    "minecraft:deepslate_bricks",
-    "minecraft:polished_deepslate",
-    "minecraft:deepslate_tiles",
-    "minecraft:deepslate",
-    "minecraft:basalt",
-    "minecraft:polished_basalt",
-    "minecraft:stone_bricks",
-    "minecraft:stone"
-}
+C.floor_priority = C.infection.palette
 
 C.build_priority = {
+    "minecraft:black_concrete",
     "minecraft:polished_blackstone_bricks",
     "minecraft:blackstone",
     "minecraft:deepslate_bricks",
@@ -128,10 +162,7 @@ C.build_priority = {
     "minecraft:polished_basalt",
     "minecraft:stone_bricks",
     "minecraft:stone",
-    "minecraft:bricks",
-    "spore:biomass_block",
-    "spore:rooted_biomass",
-    "spore:rooted_mycelium"
+    "minecraft:chain"
 }
 
 return C
