@@ -4,9 +4,9 @@ Autonomous CC:Tweaked turtle swarm for Minecraft 1.21.1.
 
 ## Current release
 
-**Phase 2 – Colony seed (v0.2)**
+**Phase 2.1 – Faster Worker and vegetation clearing**
 
-This release adds automatic role assignment, persistent Queen memory, a bounded Spore-cleanup Worker, a starter shelter Builder, and a stationary fuel Supplier.
+This update improves the Worker with low-vegetation clearing, faster patrol timing, visible progress, and inventory-aware docking. It retains automatic role assignment, persistent Queen memory, the Builder, and the stationary fuel Supplier.
 
 This is a controlled colony prototype, not yet an unlimited world-consuming system. It does not attack mobs, use player detection, mine ordinary terrain, or automatically generate fuel.
 
@@ -115,8 +115,8 @@ Stop the old Phase 1 scripts with Ctrl+T before updating them. Update the Queen 
 
 ## Test order
 
-1. Stop the old Phase 1 Queen and drone programs.
-2. Download installer.lua on the Queen and first turtle.
+1. Press Ctrl+T on the running Queen and Worker programs.
+2. Download or update installer.lua on the Queen and first turtle.
 3. Run installer queen on the Queen.
 4. Run installer drone on the first turtle.
 5. Restart the Queen, then run drone on the first turtle.
