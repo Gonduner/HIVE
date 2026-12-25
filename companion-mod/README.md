@@ -1,6 +1,6 @@
 # HIVE Infection companion mod
 
-NeoForge 1.21.1 companion module for the HIVE colony. It is a real Minecraft mod and is independent of CC:Tweaked at runtime, although the Queen can operate the emergency port through redstone.
+NeoForge 1.21.1 companion module for the HIVE colony. The Java mod is independent of CC:Tweaked at runtime, although the Queen can operate the emergency port through redstone.
 
 ## Current registered content
 
@@ -8,22 +8,26 @@ NeoForge 1.21.1 companion module for the HIVE colony. It is a real Minecraft mod
 - hive:hive_core — stronger growth anchor; can bud a brood nest and seed cable tendrils.
 - hive:hive_blight — specialist anti-Spore strain.
 - hive:hive_cable — surface-attached, non-colliding tendril growth.
-- hive:hive_nest — slowly produces Crawlers, with a local population cap.
+- hive:hive_nest — slowly produces Crawlers and rare Brutes, grows limited carapace ribs and cables.
 - hive:hive_carapace — heavy dark construction block.
 - hive:hive_control_port — redstone emergency pause.
-- hive:hive_crawler — native creature with a custom model, melee AI and protected-owner exclusion.
+- hive:hive_crawler — fast native creature with melee AI and protected-owner exclusion.
+- hive:hive_brute — rare, larger guardian with higher health, armour and damage.
+- hive:hive_ichor — crafting resource dropped by HIVE organisms.
 
-The protected owner UUID and growth-pause state are stored in the Minecraft world save. Set the owner before allowing player hostility:
+The protected owner UUID, growth-pause state and bounded list of HIVE-active chunk coordinates are stored in the Minecraft world save. Set the owner before allowing player hostility:
 
     /hive owner set @p
 
-Until an owner is registered, Crawlers do not target players. The companion owner setting is separate from the CC:Tweaked Queen's player record.
+Until an owner is registered, HIVE creatures do not target players. The companion owner setting is separate from the CC:Tweaked Queen's player record.
 
 ## Growth safety
 
 Growth uses random ticks in already-loaded chunks. It does not force-load chunks. New growth and nest spawning pause when any online player is within 24 blocks of the source or destination. Infection never replaces block entities, fluids, ores, chests, machines or unknown blocks.
 
 Blight targets the curated Spore ID allowlist only. Verify those IDs against the exact installed Spore build.
+
+The chunk territory record stores chunk coordinates where natural growth placed new HIVE material. It is not a full world scan and is not a chunk loader. The record is capped at 10,000 entries.
 
 ## Operator commands
 
@@ -33,9 +37,11 @@ Blight targets the curated Spore ID allowlist only. Verify those IDs against the
     /hive owner set <player>
     /hive owner clear
     /hive spawn crawler
+    /hive territory status
+    /hive territory list
     /hive infection list
 
-Use one Control Port per world in this release. The world pause and protected owner are persisted.
+A growth pause freezes existing Crawlers/Brutes as well as stopping spread and Nest production. Use one Control Port per world in this release. The world pause and protected owner are persisted.
 
 ## Build
 

@@ -83,8 +83,6 @@ final class HiveGrowth {
         for (int i = 0; i < attempts && converted < maxTargets; i++) {
             Direction direction = directions.remove(random.nextInt(directions.size()));
             BlockPos targetPos = source.relative(direction);
-
-            // Never load a neighbouring chunk just to propagate the infection.
             if (!level.hasChunkAt(targetPos)) continue;
             if (!isClearOfPlayers(level, targetPos, PLAYER_SAFE_RADIUS)) continue;
 
@@ -93,6 +91,7 @@ final class HiveGrowth {
             if (!isInfectionTarget(target, sporeOnly)) continue;
 
             level.setBlockAndUpdate(targetPos, resultBlock.defaultBlockState());
+            HiveWorldState.get(level).recordChunk(level, targetPos);
             converted++;
         }
     }
@@ -100,15 +99,10 @@ final class HiveGrowth {
     private static boolean isInfectionTarget(BlockState state, boolean sporeOnly) {
         if (state.isAir() || !state.getFluidState().isEmpty()) return false;
         if (!sporeOnly && NATURAL_TARGETS.contains(state.getBlock())) return true;
-
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return id != null && SPORE_TARGETS.contains(id.toString());
     }
 
-    /**
-     * Surface tendrils fill adjacent air only when that air cell is also next
-     * to a solid surface. They do not form free-floating clouds or force-load chunks.
-     */
     static void growCable(ServerLevel level, BlockPos source, RandomSource random) {
         if (!isGrowthEnabled(level) || random.nextInt(7) != 0) return;
         if (!isClearOfPlayers(level, source, PLAYER_SAFE_RADIUS)) return;
@@ -132,14 +126,28 @@ final class HiveGrowth {
 
         if (attachedToSurface) {
             level.setBlockAndUpdate(targetPos, HiveMod.HIVE_CABLE.get().defaultBlockState());
+            HiveWorldState.get(level).recordChunk(level, targetPos);
         }
     }
 
-    /**
-     * Mature cores occasionally bud a nest above themselves. Nests have a local
-     * population cap, so this creates small defended colonies rather than an
-     * unbounded mob flood.
-     */
+    static void growNestStructure(ServerLevel level, BlockPos source, RandomSource random) {
+        if (!isGrowthEnabled(level) || random.nextInt(18) != 0) return;
+        if (!isClearOfPlayers(level, source, PLAYER_SAFE_RADIUS)) return;
+
+        Direction[] horizontal = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
+        Direction direction = horizontal[random.nextInt(horizontal.length)];
+        BlockPos targetPos = source.relative(direction);
+        BlockPos supportPos = targetPos.below();
+
+        if (!level.hasChunkAt(targetPos) || !level.hasChunkAt(supportPos)) return;
+        if (!isClearOfPlayers(level, targetPos, PLAYER_SAFE_RADIUS)) return;
+        if (!level.getBlockState(targetPos).isAir() || !level.getFluidState(targetPos).isEmpty()) return;
+        if (!level.getBlockState(supportPos).blocksMotion() || level.getBlockEntity(targetPos) != null) return;
+
+        level.setBlockAndUpdate(targetPos, HiveMod.HIVE_CARAPACE.get().defaultBlockState());
+        HiveWorldState.get(level).recordChunk(level, targetPos);
+    }
+
     static void trySeedNest(ServerLevel level, BlockPos source, RandomSource random) {
         if (!isGrowthEnabled(level) || random.nextInt(96) != 0) return;
         BlockPos nestPos = source.above();
@@ -149,21 +157,19 @@ final class HiveGrowth {
                 || level.getBlockEntity(nestPos) != null) return;
 
         level.setBlockAndUpdate(nestPos, HiveMod.HIVE_NEST.get().defaultBlockState());
+        HiveWorldState.get(level).recordChunk(level, nestPos);
     }
 
     static void pulseHostiles(ServerLevel level, BlockPos source, float damage,
                               int radius, int witherTicks) {
         if (!isGrowthEnabled(level) || damage <= 0.0F || radius < 1) return;
-
         AABB area = new AABB(source).inflate(radius);
         for (Monster monster : level.getEntitiesOfClass(Monster.class, area)) {
             if (!monster.isAlive() || monster instanceof HiveCrawlerEntity) continue;
-
             double dx = monster.getX() - (source.getX() + 0.5D);
             double dy = monster.getY() - (source.getY() + 0.5D);
             double dz = monster.getZ() - (source.getZ() + 0.5D);
             if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
-
             monster.hurt(level.damageSources().magic(), damage);
             if (monster.isAlive()) {
                 monster.addEffect(new MobEffectInstance(MobEffects.WITHER, witherTicks, 0));

@@ -1,19 +1,26 @@
 package com.gonduner.hive;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.util.datafix.DataFixTypes;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
- * Small, overworld-owned persistent state shared by all HIVE dimensions.
- * The Queen's CC:Tweaked UUID whitelist remains separate; this is the
- * companion-mod whitelist used by native HIVE creatures.
+ * Overworld-owned persistent colony state shared by all HIVE dimensions.
+ * The CC:Tweaked Queen's whitelist remains a separate record.
  */
 public final class HiveWorldState extends SavedData {
     private static final String DATA_NAME = "hive_world_state";
@@ -22,6 +29,7 @@ public final class HiveWorldState extends SavedData {
 
     private boolean growthPaused;
     private String ownerUuid = "";
+    private final Set<String> infectedChunks = new TreeSet<>();
 
     public static HiveWorldState get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, DATA_NAME);
@@ -35,6 +43,10 @@ public final class HiveWorldState extends SavedData {
         HiveWorldState state = new HiveWorldState();
         state.growthPaused = tag.getBoolean("GrowthPaused");
         state.ownerUuid = tag.getString("OwnerUUID");
+        ListTag chunks = tag.getList("InfectedChunks", Tag.TAG_STRING);
+        for (Tag entry : chunks) {
+            if (entry instanceof StringTag stringTag) state.infectedChunks.add(stringTag.getAsString());
+        }
         return state;
     }
 
@@ -42,6 +54,9 @@ public final class HiveWorldState extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putBoolean("GrowthPaused", growthPaused);
         tag.putString("OwnerUUID", ownerUuid);
+        ListTag chunks = new ListTag();
+        for (String chunk : infectedChunks) chunks.add(StringTag.valueOf(chunk));
+        tag.put("InfectedChunks", chunks);
         return tag;
     }
 
@@ -68,9 +83,23 @@ public final class HiveWorldState extends SavedData {
         }
     }
 
+    public void recordChunk(ServerLevel level, BlockPos pos) {
+        if (infectedChunks.size() >= 10000) return;
+        String key = level.dimension().location() + ":" + (pos.getX() >> 4) + "," + (pos.getZ() >> 4);
+        if (infectedChunks.add(key)) setDirty();
+    }
+
+    public int getInfectedChunkCount() {
+        return infectedChunks.size();
+    }
+
+    public List<String> getInfectedChunks() {
+        return new ArrayList<>(infectedChunks);
+    }
+
     /**
-     * Fail-safe rule: until an operator has explicitly registered the owner,
-     * native HIVE creatures treat every player as protected.
+     * Until an operator explicitly registers the owner, native HIVE creatures
+     * treat every player as protected.
      */
     public boolean isProtected(ServerPlayer player) {
         return ownerUuid.isBlank() || ownerUuid.equals(player.getStringUUID());
@@ -81,8 +110,8 @@ public final class HiveWorldState extends SavedData {
         return get(serverPlayer.serverLevel()).isProtected(serverPlayer);
     }
 
-    public static boolean isHostilePlayer(LivingEntity entity) {
-        if (!(entity instanceof Player player) || !(player instanceof ServerPlayer serverPlayer)) return false;
+    public static boolean isHostilePlayer(net.minecraft.world.entity.LivingEntity entity) {
+        if (!(entity instanceof ServerPlayer serverPlayer)) return false;
         HiveWorldState state = get(serverPlayer.serverLevel());
         return !state.ownerUuid.isBlank() && !state.isProtected(serverPlayer);
     }

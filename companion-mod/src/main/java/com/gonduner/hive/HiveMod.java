@@ -1,11 +1,13 @@
 package com.gonduner.hive;
 
+import java.util.List;
+
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -13,7 +15,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.core.BlockPos;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -36,51 +37,40 @@ public final class HiveMod {
             "hive_biomass", HiveBiomassBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.0F, 6.0F)
                     .sound(SoundType.SCULK).lightLevel(state -> 2).randomTicks());
-
     public static final DeferredBlock<Block> HIVE_CORE = BLOCKS.registerBlock(
             "hive_core", HiveCoreBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(5.0F, 12.0F)
                     .sound(SoundType.SCULK).lightLevel(state -> 7).randomTicks());
-
     public static final DeferredBlock<Block> HIVE_BLIGHT = BLOCKS.registerBlock(
             "hive_blight", HiveBlightBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0F, 8.0F)
                     .sound(SoundType.SCULK).lightLevel(state -> 3).randomTicks());
-
     public static final DeferredBlock<Block> HIVE_CABLE = BLOCKS.registerBlock(
             "hive_cable", HiveCableBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.8F, 2.0F)
                     .sound(SoundType.CHAIN).noCollission().noOcclusion().lightLevel(state -> 2).randomTicks());
-
     public static final DeferredBlock<Block> HIVE_NEST = BLOCKS.registerBlock(
             "hive_nest", HiveNestBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(4.0F, 10.0F)
                     .sound(SoundType.SCULK).lightLevel(state -> 5).randomTicks());
-
     public static final DeferredBlock<Block> HIVE_CARAPACE = BLOCKS.registerBlock(
             "hive_carapace", Block::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(6.0F, 16.0F)
                     .sound(SoundType.NETHERITE_BLOCK).lightLevel(state -> 1));
-
     public static final DeferredBlock<Block> HIVE_CONTROL_PORT = BLOCKS.registerBlock(
             "hive_control_port", HiveControlPortBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(4.0F, 10.0F)
                     .sound(SoundType.METAL));
 
-    public static final DeferredItem<BlockItem> HIVE_BIOMASS_ITEM =
-            ITEMS.registerSimpleBlockItem("hive_biomass", HIVE_BIOMASS);
-    public static final DeferredItem<BlockItem> HIVE_CORE_ITEM =
-            ITEMS.registerSimpleBlockItem("hive_core", HIVE_CORE);
-    public static final DeferredItem<BlockItem> HIVE_BLIGHT_ITEM =
-            ITEMS.registerSimpleBlockItem("hive_blight", HIVE_BLIGHT);
-    public static final DeferredItem<BlockItem> HIVE_CABLE_ITEM =
-            ITEMS.registerSimpleBlockItem("hive_cable", HIVE_CABLE);
-    public static final DeferredItem<BlockItem> HIVE_NEST_ITEM =
-            ITEMS.registerSimpleBlockItem("hive_nest", HIVE_NEST);
-    public static final DeferredItem<BlockItem> HIVE_CARAPACE_ITEM =
-            ITEMS.registerSimpleBlockItem("hive_carapace", HIVE_CARAPACE);
-    public static final DeferredItem<BlockItem> HIVE_CONTROL_PORT_ITEM =
-            ITEMS.registerSimpleBlockItem("hive_control_port", HIVE_CONTROL_PORT);
+    public static final DeferredItem<BlockItem> HIVE_BIOMASS_ITEM = ITEMS.registerSimpleBlockItem("hive_biomass", HIVE_BIOMASS);
+    public static final DeferredItem<BlockItem> HIVE_CORE_ITEM = ITEMS.registerSimpleBlockItem("hive_core", HIVE_CORE);
+    public static final DeferredItem<BlockItem> HIVE_BLIGHT_ITEM = ITEMS.registerSimpleBlockItem("hive_blight", HIVE_BLIGHT);
+    public static final DeferredItem<BlockItem> HIVE_CABLE_ITEM = ITEMS.registerSimpleBlockItem("hive_cable", HIVE_CABLE);
+    public static final DeferredItem<BlockItem> HIVE_NEST_ITEM = ITEMS.registerSimpleBlockItem("hive_nest", HIVE_NEST);
+    public static final DeferredItem<BlockItem> HIVE_CARAPACE_ITEM = ITEMS.registerSimpleBlockItem("hive_carapace", HIVE_CARAPACE);
+    public static final DeferredItem<BlockItem> HIVE_CONTROL_PORT_ITEM = ITEMS.registerSimpleBlockItem("hive_control_port", HIVE_CONTROL_PORT);
+    public static final DeferredItem<Item> HIVE_ICHOR_ITEM =
+            ITEMS.register("hive_ichor", () -> new Item(new Item.Properties()));
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<CreativeModeTab, CreativeModeTab> HIVE_TAB =
             CREATIVE_TABS.register("hive", () -> CreativeModeTab.builder()
@@ -94,6 +84,7 @@ public final class HiveMod {
                         output.accept(HIVE_NEST_ITEM.get());
                         output.accept(HIVE_CARAPACE_ITEM.get());
                         output.accept(HIVE_CONTROL_PORT_ITEM.get());
+                        output.accept(HIVE_ICHOR_ITEM.get());
                     }).build());
 
     public HiveMod(IEventBus modEventBus) {
@@ -107,6 +98,7 @@ public final class HiveMod {
 
     private void registerEntityAttributes(EntityAttributeCreationEvent event) {
         event.put(HiveEntities.HIVE_CRAWLER.get(), HiveCrawlerEntity.createAttributes().build());
+        event.put(HiveEntities.HIVE_BRUTE.get(), HiveBruteEntity.createBruteAttributes().build());
     }
 
     private void registerCommands(RegisterCommandsEvent event) {
@@ -116,13 +108,13 @@ public final class HiveMod {
                         .then(Commands.literal("pause").executes(context -> {
                             HiveWorldState.get(context.getSource().getServer()).setGrowthPaused(true);
                             context.getSource().sendSuccess(
-                                    () -> Component.literal("HIVE growth and organism spawning PAUSED."), true);
+                                    () -> Component.literal("HIVE growth, nesting and crawler AI PAUSED."), true);
                             return 1;
                         }))
                         .then(Commands.literal("resume").executes(context -> {
                             HiveWorldState.get(context.getSource().getServer()).setGrowthPaused(false);
                             context.getSource().sendSuccess(
-                                    () -> Component.literal("HIVE growth and organism spawning RESUMED."), true);
+                                    () -> Component.literal("HIVE growth, nesting and crawler AI RESUMED."), true);
                             return 1;
                         }))
                         .then(Commands.literal("status").executes(context -> {
@@ -136,12 +128,10 @@ public final class HiveMod {
                         .then(Commands.literal("set")
                                 .then(Commands.argument("player", EntityArgument.player()).executes(context -> {
                                     var player = EntityArgument.getPlayer(context, "player");
-                                    HiveWorldState.get(context.getSource().getServer())
-                                            .setOwnerUuid(player.getStringUUID());
+                                    HiveWorldState.get(context.getSource().getServer()).setOwnerUuid(player.getStringUUID());
                                     context.getSource().sendSuccess(
                                             () -> Component.literal("Protected HIVE owner set to "
-                                                    + player.getGameProfile().getName() + " (" + player.getStringUUID() + ")."),
-                                            true);
+                                                    + player.getGameProfile().getName() + " (" + player.getStringUUID() + ")."), true);
                                     return 1;
                                 })))
                         .then(Commands.literal("clear").executes(context -> {
@@ -159,8 +149,7 @@ public final class HiveMod {
                             BlockPos spawnPos = origin.above();
                             HiveCrawlerEntity crawler = HiveEntities.HIVE_CRAWLER.get().create(level);
                             if (crawler == null || !level.getBlockState(spawnPos).isAir()) return 0;
-                            crawler.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(),
-                                    spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
+                            crawler.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
                             boolean added = level.addFreshEntity(crawler);
                             if (added) {
                                 source.sendSuccess(() -> Component.literal("HIVE crawler spawned."), true);
@@ -168,11 +157,27 @@ public final class HiveMod {
                             }
                             return 0;
                         })))
+                .then(Commands.literal("territory")
+                        .then(Commands.literal("status").executes(context -> {
+                            HiveWorldState state = HiveWorldState.get(context.getSource().getServer());
+                            context.getSource().sendSuccess(() -> Component.literal(
+                                    "HIVE has recorded " + state.getInfectedChunkCount()
+                                            + " infected/active chunk coordinates (maximum 10,000)."), false);
+                            return state.getInfectedChunkCount();
+                        }))
+                        .then(Commands.literal("list").executes(context -> {
+                            List<String> chunks = HiveWorldState.get(context.getSource().getServer()).getInfectedChunks();
+                            int count = Math.min(20, chunks.size());
+                            String preview = String.join("; ", chunks.subList(0, count));
+                            context.getSource().sendSuccess(() -> Component.literal(
+                                    "Recorded chunks (" + count + "/" + chunks.size() + "): "
+                                            + (preview.isEmpty() ? "none" : preview)), false);
+                            return count;
+                        })))
                 .then(Commands.literal("infection")
                         .then(Commands.literal("list").executes(context -> {
                             context.getSource().sendSuccess(() -> Component.literal(
-                                    "Strains: BIOMASS (terrain creep), CORE (fast anchor), BLIGHT (Spore-focused), "
-                                            + "CABLE (surface tendrils), NEST (crawler production), CARAPACE (armoured building)."),
+                                    "Strains: BIOMASS, CORE, BLIGHT, CABLE, NEST and CARAPACE. Organisms: CRAWLER and BRUTE."),
                                     false);
                             return 1;
                         }))));

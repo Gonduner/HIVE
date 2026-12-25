@@ -7,5 +7,7 @@
   "block.hive.hive_nest": "HIVE Brood Nest",
   "block.hive.hive_carapace": "HIVE Carapace",
   "block.hive.hive_control_port": "HIVE Emergency Control Port",
-  "entity.hive.hive_crawler": "HIVE Crawler"
+  "item.hive.hive_ichor": "HIVE Ichor",
+  "entity.hive.hive_crawler": "HIVE Crawler",
+  "entity.hive.hive_brute": "HIVE Brute"
 }

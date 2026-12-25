@@ -8,7 +8,7 @@ This release contains two runtime systems. Passing CI proves syntax/unit tests a
 - [ ] Companion NeoForge JAR build passes with Java 21.
 - [ ] Install the same JAR on the server and every joining client.
 - [ ] Confirm all HIVE items and blocks register without missing texture/model warnings.
-- [ ] Confirm the HIVE Crawler entity registers and renders with its custom model.
+- [ ] Confirm the HIVE Crawler and Brute entities register and render with their respective textures/model scaling.
 - [ ] Confirm the server starts with the exact installed NeoForge build.
 
 ## B. Companion blocks and infection variants
@@ -28,11 +28,11 @@ This release contains two runtime systems. Passing CI proves syntax/unit tests a
 
 - [ ] Run /hive owner set @p and verify the displayed UUID.
 - [ ] Spawn a crawler with /hive spawn crawler.
-- [ ] Verify it walks, attacks hostile monsters and does not attack other Crawlers.
+- [ ] Verify Crawlers and Brutes walk, attack hostile monsters and do not attack their own faction.
 - [ ] Verify it does not select the protected owner as a target.
-- [ ] Verify it can target a second player after an owner has been registered.
+- [ ] Verify they can target a second player after an owner has been registered.\n- [ ] Verify a Brute is rarer and has higher health, armour and damage than a Crawler.
 - [ ] Clear the owner and confirm crawlers stop targeting all players.
-- [ ] Verify Nest production is capped locally and stops during growth pause.
+- [ ] Verify Nest production is capped locally, occasionally produces a Brute and stops during growth pause.\n- [ ] Verify nests grow supported carapace ribs and cable tendrils without replacing existing blocks.\n- [ ] Verify Crawler and Brute drops produce HIVE Ichor.\n- [ ] Verify Core, Blight, Cable, Nest and Carapace recipes craft the intended blocks.
 - [ ] Verify HIVE aura never damages players or Crawlers.
 - [ ] Verify Blight, Biomass and Core aura effects against hostile monsters.
 
@@ -40,7 +40,7 @@ This release contains two runtime systems. Passing CI proves syntax/unit tests a
 
 - [ ] Run /hive growth pause; confirm Biomass, Core, Blight, Cable and Nest stop.
 - [ ] Restart the server; confirm the pause remains active.
-- [ ] Run /hive growth resume; confirm natural processes resume.
+- [ ] Run /hive growth resume; confirm natural processes resume.\n- [ ] Confirm existing Crawlers and Brutes freeze during pause and resume afterwards.\n- [ ] Verify /hive territory status/list record newly infected chunk coordinates and persist across restart.
 - [ ] Place a Control Port and test redstone power/unpower.
 - [ ] Test Queen shutdown and resume through the Port.
 - [ ] Reboot Queen while shutdown is latched; verify the Port remains powered.

@@ -11,7 +11,9 @@ The NeoForge companion mod adds native HIVE blocks, surface tendrils, nests and 
 - hive:hive_nest: slowly produces up to three nearby HIVE Crawlers.
 - hive:hive_carapace: tough dark block used as an industrial building material.
 - hive:hive_control_port: redstone-powered emergency stop.
-- hive:hive_crawler: native biomechanical creature with a custom simple model, melee AI and monster/player target selection.
+- hive:hive_crawler: fast native biomechanical hunter with a custom model and melee AI.
+- hive:hive_brute: rare, larger brood guardian with more health, armour and attack damage.
+- hive:hive_ichor: resource dropped by dead HIVE organisms and used in crafting.
 
 ## Build and download
 
@@ -64,9 +66,9 @@ Use creative mode or server commands to place starting blocks:
     /give @p hive:hive_nest 2
     /give @p hive:hive_carapace 64
 
-Place Biomass on eligible terrain or Spore biomass. Place a Core as an expansion anchor. Cores occasionally bud a Nest above themselves. Nests produce Crawlers slowly, up to three Crawlers within their local 20-block population area.
+Place Biomass on eligible terrain or Spore biomass. Place a Core as an expansion anchor. Cores occasionally bud a Nest above themselves. Nests slowly produce Crawlers and occasionally the heavier Brute, capped at three organisms within their local 20-block population area. Nests can also grow small carapace ribs and cable tendrils.
 
-Use Blight near Spore biomass for a specialised anti-Spore front. Cable tendrils grow into nearby air only when they remain adjacent to solid terrain.
+Use Blight near Spore biomass for a specialised anti-Spore front. Cable tendrils grow into nearby air only when they remain adjacent to solid terrain. HIVE organisms drop Ichor, used to craft Cores, Blight and Nests.
 
 ## Growth and compatibility rules
 

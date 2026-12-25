@@ -1,7 +1,5 @@
 package com.gonduner.hive;
 
-import net.minecraft.client.renderer.entity.EntityRenderers;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -20,5 +18,6 @@ public final class HiveClientEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(HiveEntities.HIVE_CRAWLER.get(), HiveCrawlerRenderer::new);
+        event.registerEntityRenderer(HiveEntities.HIVE_BRUTE.get(), HiveBruteRenderer::new);
     }
 }

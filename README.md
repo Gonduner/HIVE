@@ -22,7 +22,9 @@ The companion is an actual Minecraft mod, not a Lua script. It does not need to 
 | hive:hive_nest | Produces HIVE Crawlers with a local population cap. |
 | hive:hive_carapace | Hard, dark construction material for HIVE structures. |
 | hive:hive_control_port | Redstone input that pauses/resumes natural HIVE growth and organism spawning. |
-| hive:hive_crawler | Native HIVE creature with a custom model, melee AI, hostile-mob targeting and protected-owner exclusion. |
+| hive:hive_crawler | Fast brood hunter with a custom model, melee AI and protected-owner exclusion. |
+| hive:hive_brute | Rare, larger brood guardian with higher health, armour and damage. |
+| hive:hive_ichor | Dropped by dead HIVE organisms and used in crafting advanced colony blocks. |
 
 ### Crawler safety and hostility
 
@@ -32,7 +34,7 @@ The companion mod has its own persistent owner UUID, stored in the world save. A
 
 Until an owner is registered, native HIVE creatures do not target any players. After registration, they may target other players but must exclude the registered owner. The CC:Tweaked Queen has a separate owner record: also register the owner with owner <username> on the Queen computer. The two records do not automatically synchronize.
 
-Crawlers hunt hostile Monster entities as well as non-owner players. They are produced by nests, which are occasionally budded above mature Cores. Nest production is capped to three nearby Crawlers per nest area. Test this in a backup world before enabling PvP hostility.
+Crawlers and the heavier Brutes hunt hostile Monster entities as well as non-owner players. Nests are occasionally budded above mature Cores, slowly grow small carapace ribs and cable tendrils, and produce organisms with a local cap of three. Brutes are rare. Organisms drop HIVE Ichor, which is used in recipes for advanced blocks. Test this in a backup world before enabling PvP hostility.
 
 ### Infection rules
 
@@ -95,7 +97,7 @@ shutdown latches the software emergency stop for drones. For the Java infection,
     /hive spawn crawler
     /hive infection list
 
-The growth pause and owner UUID are saved in the world data. Redstone Control Port power is synchronized with this saved pause state. Use one Control Port per world; multiple independent ports are not intended in this release.
+The growth pause, owner UUID and a bounded list of HIVE-active chunk coordinates are saved in the world data. Use /hive territory status and /hive territory list to inspect recorded spread. The map records chunks where natural growth has placed new HIVE material; it is not a full terrain scan or a chunk loader. Redstone Control Port power is synchronized with the saved pause state. A pause also freezes existing HIVE Crawlers/Brutes. Use one Control Port per world; multiple independent ports are not intended in this release.
 
 ## Installation overview
 
@@ -122,7 +124,7 @@ CI success proves source parsing/unit tests and Java compilation only. It does n
 
 This is a meaningful prototype, not yet the complete autonomous machine-organism civilization envisioned for the long-term project. Still missing or partial:
 
-- Several native organism classes and specialised roles beyond the first Crawler.
+- Further native organism classes and specialised entity roles beyond the current Crawler/Brute pair.
 - Resource harvesting, processing, crafting and a self-sustaining fuel/material economy.
 - Large procedural structures, connected industrial bases and advanced construction AI.
 - A proper colony-wide world-coordinate / chunk territory map.

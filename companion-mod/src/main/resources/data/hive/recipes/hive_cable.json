@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["SBS", "B B", "SBS"],
+  "key": {
+    "S": {"item": "minecraft:string"},
+    "B": {"item": "hive:hive_biomass"}
+  },
+  "result": {"id": "hive:hive_cable", "count": 8}
+}

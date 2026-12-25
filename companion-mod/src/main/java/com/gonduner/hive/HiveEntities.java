@@ -18,6 +18,13 @@ public final class HiveEntities {
                             .clientTrackingRange(8)
                             .build("hive:hive_crawler"));
 
+    public static final Supplier<EntityType<HiveBruteEntity>> HIVE_BRUTE =
+            ENTITY_TYPES.register("hive_brute", () ->
+                    EntityType.Builder.of(HiveBruteEntity::new, MobCategory.MONSTER)
+                            .sized(1.10F, 1.05F)
+                            .clientTrackingRange(10)
+                            .build("hive:hive_brute"));
+
     private HiveEntities() {
     }
 }
