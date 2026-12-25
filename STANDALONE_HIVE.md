@@ -1,28 +1,31 @@
-# HIVE standalone branch
+# HIVE Standalone — Server Release Candidate
 
-Branch: `standalone-hive`  
-Module: `standalone-mod/`  
-Version: `0.5.0-rc1`  
-Target: Minecraft 1.21.1, Java 21, NeoForge 21.1.268+  
-Mod ID: `hive`
+**Branch:** `standalone-hive`  
+**Release:** `1.0.0-rc1`  
+**Module:** `standalone-mod/`  
+**Target:** Minecraft 1.21.1 · Java 21 · NeoForge 21.1.268+  
+**Mod ID:** `hive`
 
-This module is a standalone world infection. It does not load or call CC:Tweaked, the Queen, turtles, Advanced Peripherals or the Lua pairing protocol.
+This branch is the standalone HIVE infection. It does not require CC:Tweaked, the Queen, turtles, Advanced Peripherals or the Lua pairing protocol. The older CC:Tweaked project remains on `main`.
 
-## Player tutorial
+## Download and setup
 
-See **[HIVE_TUTORIAL.md](HIVE_TUTORIAL.md)** for complete installation steps, how to start and stop the infection, player whitelist instructions, Nullfield Anchor crafting/coverage, survival tactics, server config and every command.
+- **JAR:** [HIVE Standalone NeoForge 1.21.1](downloads/HIVE-Standalone-NeoForge-1.21.1.jar)
+- **Player tutorial:** [HIVE_TUTORIAL.md](HIVE_TUTORIAL.md)
+- **Dedicated server deployment:** [SERVER_DEPLOYMENT.md](SERVER_DEPLOYMENT.md)
+- **Acceptance test matrix:** [TEST_PLAN.md](TEST_PLAN.md)
 
-## Infection and structures
+Install the same JAR on the dedicated server and every client. Never install the older companion JAR simultaneously: both use mod ID `hive`.
 
-The server periodically searches selected terrain around active players, only in already-loaded chunks. Ordinary terrain receives Biomass or occasional Cores. At a recognised Spore biomass front, HIVE instead tries to place a Core siege foothold.
+## Final core feature set
 
-Cores spread Blight into eligible Spore biomass, Vein into common stone and Biomass across eligible natural ground. They can grow Brood Nests and Resonance Spires. Nests grow cable tendrils and carapace ribs, can establish defensive Bastions, and produce Crawlers, Reapers, Brutes and rare Siege Breakers.
+HIVE now contains four infection strains: Biomass for organic terrain conversion, Core as the main growth anchor, Blight for anti-Spore pressure and Vein for common-stone infiltration. Core grows Brood Nests and Resonance Spires. Nests grow tendril cables and carapace ribs, can establish defensive Bastions and deploy Crawlers, Reapers, Brutes and Siege Breakers.
 
-Bastions damage hostile monsters and Spore mobs in a limited radius. They do not target players. Siege Breakers have a periodic Spore-only shockwave and can apply Weakness to recognised Proto Hiveminds.
+The world seeder attempts one new seed per dimension every 2,400 ticks by default, at 32–64 blocks from online players, only in loaded chunks. The growth system has bounded sampling, a player-safe radius and curated conversion allowlists. It does not force-load chunks or convert ores, block entities, fluids, chests or machines.
 
 ## Player hostility and base protection
 
-HIVE now treats every player as a valid target by default. Use:
+Players are hostile targets by default. Server operators can persistently whitelist players by UUID:
 
 ```text
 /hive whitelist add <online player>
@@ -31,32 +34,41 @@ HIVE now treats every player as a valid target by default. Use:
 /hive whitelist clear
 ```
 
-Whitelist entries are saved by UUID, so a username change does not lose protection. The older `/hive owner set <player>` and `/hive owner clear` commands remain as compatibility shortcuts.
+The Nullfield Anchor protects a 3×3 chunk square (48×48 blocks) in the dimension where it is placed. It blocks HIVE seed placement, spread, structure growth, siege reclamation, HIVE area damage and HIVE organism entry/targeting. It does not erase existing infection or protect against unrelated threats.
 
-The **Nullfield Anchor** is a craftable block that protects the chunk in which it is placed and the eight chunks around it: a 3×3 chunk square (48×48 blocks). While active, HIVE cannot seed or spread blocks, grow structures, reclaim Spore dome blocks or deal its area damage inside those chunks. Players standing there are not valid HIVE targets, and HIVE organisms entering the zone are suppressed and removed.
+The Anchor is costly: four Echo Shards, four Netherite Scraps and one Diamond Block. Its owner or an operator can remove it; other players cannot break it and pistons cannot move it. Ward ownership and coverage persist across restarts.
 
-The anchor recipe uses four Echo Shards, four Netherite Scraps and one Diamond Block. Its position, owner and dimension persist in world data. Removing the block removes its protection record. The anchor does not erase HIVE blocks that were already present and is not a universal protection system against other mods or players.
+## Emergency and server controls
+
+- `/hive infection stop` stops new autonomous seed placement only.
+- `/hive growth pause` pauses current growth, construction, siege work and HIVE AI.
+- `/hive growth resume` clears the manual pause but cannot override a powered redstone Control Port.
+- Multiple Control Ports are aggregated. HIVE remains paused while any registered port is powered.
+
+Whitelist, ward, redstone stop, infection pause, colony records and territory records are stored in world SavedData.
 
 ## Spore colony reclamation
 
-While a living Proto is detected, HIVE samples its two documented dome shells (radii 16 and 32) and replaces the five recognised biomass wall blocks with HIVE Carapace. It also attempts an outer Core outpost. On Proto/Hivetumor death, HIVE records a persistent reclamation site and revisits it to reclaim Brain Remnants and nearby regrowth structures.
+HIVE samples recognised Proto Hivemind dome shells and gradually replaces configured biomass wall blocks with Carapace. It can establish outer Core outposts. When a recognised Proto/Hivetumor dies, HIVE saves the site and continues reclamation of Brain Remnants and relevant regrowth blocks after restarts.
 
-Only recognised block IDs are converted. The process is gradual, skips block entities and unloaded chunks, and respects Nullfield zones and configured player buffers. HIVE does not force-load chunks.
+The system relies on Spore registry IDs and supported living Mob entities. It does not guarantee compatibility with every Spore addon, boss or Calamity type.
 
-## Commands
+## Release validation
 
-All commands require operator permission level 2. Run `/hive help` for the command groups. The full command-by-command reference is in `HIVE_TUTORIAL.md`.
+GitHub Actions now:
+1. Compiles Java with Java 21 / Gradle 8.10.2.
+2. Validates every registered block, item and entity has the required models, translations, recipes and loot tables.
+3. Parses every JSON resource.
+4. Verifies NeoForge metadata inside the packaged JAR.
+5. Publishes the JAR into `downloads/` and uploads a 90-day workflow artifact.
 
-## Build and download
+This validates code compilation and repository content. It does **not** replace the live dedicated-server acceptance matrix in [TEST_PLAN.md](TEST_PLAN.md). Treat `1.0.0-rc1` as feature-complete but not production-certified until that matrix has been run in the target modpack.
 
-- **Direct JAR:** [downloads/HIVE-Standalone-NeoForge-1.21.1.jar](downloads/HIVE-Standalone-NeoForge-1.21.1.jar)
-- **Workflow:** https://github.com/Gonduner/HIVE/actions/workflows/standalone-hive.yml
-- **Build locally:** `gradle --no-daemon -p standalone-mod clean build`
+## Known test-dependent areas
 
-The workflow compiles the project, verifies NeoForge metadata and then publishes the new JAR in `downloads/`.
+- Actual attack balance and mob population under sustained multi-player load.
+- Spore 2.2.0j entity/structure compatibility in a live world.
+- Interactions with other mods that alter block breaking, explosions, entity AI or chunk behaviour.
+- Server TPS under the intended number of active colonies and players.
 
-## Alpha limitations
-
-A successful CI build confirms source compilation and packaging, not full in-game compatibility or balance. Spore entity/structure detection depends on registry identifiers and supported entity types. HIVE does not guarantee victory over every mature colony or every Calamity. Back up worlds and test first in a copy.
-
-The standalone and previous companion JAR both use mod ID `hive`. Install one or the other, never both.
+Always back up the world before installing or upgrading.

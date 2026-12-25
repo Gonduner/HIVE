@@ -1,6 +1,6 @@
 # HIVE Player Tutorial — Start, Survive and Defend
 
-This guide is for the **standalone HIVE mod** on Minecraft 1.21.1. HIVE is an autonomous techno-organic infection: it seeds the world, spreads black biomass, builds structures and creates hostile organisms. This branch does not need CC:Tweaked, turtles or a Queen computer.
+This guide is for **HIVE 1.0.0-rc1**, the feature-complete standalone release candidate for Minecraft 1.21.1. HIVE is an autonomous techno-organic infection: it seeds the world, spreads black biomass, builds structures and creates hostile organisms. This branch does not need CC:Tweaked, turtles or a Queen computer.
 
 ## 1. Install HIVE
 
@@ -94,6 +94,18 @@ A ward protects the area from **HIVE**, not from other players, vanilla mobs, Sp
 
 The world can store up to 256 anchors by default. This limit can be changed with `maxProtectionWards` in the server config.
 
+### Emergency Control Port recipe
+
+The HIVE Control Port provides a redstone-controlled global pause. Craft it with redstone, copper and an Echo Shard:
+
+```text
+Redstone  Copper Ingot  Redstone
+Copper    Echo Shard    Copper
+Redstone  Copper Ingot  Redstone
+```
+
+When any registered Control Port receives a redstone signal, HIVE growth and organism AI are paused. Multiple ports work together; removing or unpowering one does not override another powered port. An operator must still run `/hive growth resume` after the redstone stop clears.
+
 ## 5. Defend against an established HIVE colony
 
 1. **Secure people first.** Whitelist your team and build a Nullfield-protected base before approaching a colony.
@@ -183,9 +195,25 @@ Important settings include:
 
 Higher sample counts and more frequent spread can increase server load. HIVE does not force-load chunks, and its scheduled world scans are bounded. Random-tick activity still depends on the loaded area and the world's random tick speed. For multiplayer, start with defaults and increase activity gradually while monitoring server TPS.
 
-## 9. Important limitations
+## 9. Dedicated-server release checklist
 
-- This is an alpha development build. A successful CI build confirms compilation and JAR packaging, not full in-game balance or compatibility.
+Before inviting players to a long-running world:
+
+1. Back up the entire world and server config.
+2. Install the same HIVE JAR on the server and all clients.
+3. Start a copied world and confirm there are no registry, missing-model, recipe or loot-table errors in the log.
+4. Whitelist the server owner and every trusted player before they explore.
+5. Craft and test a Nullfield Anchor; test its centre chunk, all eight neighbouring chunks and the chunk boundary outside the ward.
+6. Confirm a non-owner cannot break the anchor, while its owner and an operator can.
+7. Test a restart with whitelist entries, wards and a powered Control Port saved.
+8. Test the infection at default rates for at least one full play session before increasing config rates.
+9. Test Spore interactions in a copied world before enabling an active colony war on a public server.
+
+See [TEST_PLAN.md](TEST_PLAN.md) for the full acceptance matrix.
+
+## 10. Important limitations
+
+- This is a release candidate. A successful CI build confirms compilation, resource validation and JAR packaging, not full in-game balance, multiplayer load or compatibility with every mod.
 - HIVE does not load chunks to reach remote colonies.
 - A Nullfield Anchor protects against HIVE systems only. It is not a universal region-claim or anti-grief mod.
 - Existing HIVE blocks are not automatically deleted by placing an anchor.

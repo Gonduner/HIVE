@@ -1,99 +1,116 @@
-# HIVE integration test plan
+# HIVE 1.0.0-rc1 — Standalone Server Acceptance Test Plan
 
-This release contains two runtime systems. Passing CI proves syntax/unit tests and Java compilation only; it does not prove Minecraft gameplay. Run all tests in a disposable copy of the exact 1.21.1 modpack first.
+This plan is for the standalone NeoForge mod on Minecraft 1.21.1. Run it in a **copied world** with the exact production modpack. Keep a backup before each test stage.
 
-## A. Build and install
+A successful CI build proves Java compilation, static content validation, JSON parsing, metadata packaging and JAR publication. It does **not** prove multiplayer balance, live Spore compatibility or sustained TPS.
 
-- [ ] Lua GitHub Actions workflow passes.
-- [ ] Companion NeoForge JAR build passes with Java 21.
-- [ ] Install the same JAR on the server and every joining client.
-- [ ] Confirm all HIVE items and blocks register without missing texture/model warnings.
-- [ ] Confirm the HIVE Crawler and Brute entities register and render with their respective textures/model scaling.
-- [ ] Confirm the server starts with the exact installed NeoForge build.
+## A. Automated build and content checks
 
-## B. Companion blocks and infection variants
+- [ ] GitHub Actions standalone build passes.
+- [ ] Gradle `validateHiveContent` passes for every registered block, item and entity.
+- [ ] Every block has blockstate, block model, item model, translation, loot table and recipe.
+- [ ] Every non-block item has an item model and translation.
+- [ ] Every entity has a translation and entity loot table.
+- [ ] All JSON resource files parse successfully.
+- [ ] JAR contains `META-INF/neoforge.mods.toml` with expected mod ID/version.
+- [ ] Published JAR is the same version installed on server and clients.
 
-- [ ] Biomass converts only the configured natural and Spore allowlist.
-- [ ] Core spreads faster than Biomass and can bud a Nest.
-- [ ] Run `/hive spore audit`; confirm configured Spore IDs match the current modpack.
-- [ ] Blight converts verified Spore target IDs but does not convert dirt or ordinary terrain.
-- [ ] Change the generated server config and verify player radius and growth rates use the new values after restart.
-- [ ] Cable grows into adjacent air only when attached to a solid surface.
-- [ ] Cable does not grow through fluids, block entities or unloaded chunks.
-- [ ] Carapace can be placed, broken and recovered with the expected drop.
-- [ ] Growth is restricted to already loaded chunks.
-- [ ] A player within 24 blocks of either source or destination pauses growth.
-- [ ] Ores, storage, machines, fluids, block entities and unknown mod blocks remain untouched.
-- [ ] Compare growth at the modpack's configured randomTickSpeed; verify it is not too slow or too aggressive.
+## B. Clean installation
 
-## C. Native Crawler and protected owner
+- [ ] Start a fresh 1.21.1 Java 21 NeoForge server with HIVE installed.
+- [ ] Join from a matching client with the same JAR.
+- [ ] Confirm no missing registry, missing model, missing texture, missing loot table or recipe errors.
+- [ ] Confirm HIVE blocks, HIVE Ichor, all four organisms and all custom block items appear in creative inventory.
+- [ ] Verify all recipes in a survival crafting table, especially Nullfield Anchor and Control Port.
+- [ ] Confirm an existing world can load with HIVE enabled after a full backup.
 
-- [ ] Run /hive owner set @p and verify the displayed UUID.
-- [ ] Spawn a crawler with /hive spawn crawler.
-- [ ] Verify Crawlers and Brutes walk, attack hostile monsters and do not attack their own faction.
-- [ ] Verify it does not select the protected owner as a target.
-- [ ] Verify they can target a second player after an owner has been registered.\n- [ ] Verify a Brute is rarer and has higher health, armour and damage than a Crawler.
-- [ ] Clear the owner and confirm crawlers stop targeting all players.
-- [ ] Verify Nest production is capped locally, occasionally produces a Brute and stops during growth pause.\n- [ ] Verify nests grow supported carapace ribs and cable tendrils without replacing existing blocks.\n- [ ] Verify Crawler and Brute drops produce HIVE Ichor.\n- [ ] Verify Core, Blight, Cable, Nest and Carapace recipes craft the intended blocks.
-- [ ] Verify HIVE aura never damages players or Crawlers.
-- [ ] Verify Blight, Biomass and Core aura effects against hostile monsters.
+## C. Autonomous infection and structure growth
 
-## D. Persistent world state and emergency port
+- [ ] Confirm natural seed placement after a default 2,400-tick interval near active players.
+- [ ] Confirm seeds appear only in already-loaded chunks and stay outside the configured 24-block player buffer.
+- [ ] Confirm no new natural seeds appear in a dimension with no online players.
+- [ ] Confirm `/hive infection stop` stops new seeds without stopping existing colonies.
+- [ ] Confirm `/hive infection start` resumes natural seeding if enabled in config.
+- [ ] Confirm `/hive growth pause` stops block conversion, Nest/Spire/Bastion growth, siege reclamation and organism AI.
+- [ ] Confirm growth resumes only after the manual pause and any redstone stop are cleared.
+- [ ] Confirm Biomass, Core, Blight and Vein only convert their allowlisted targets.
+- [ ] Confirm no ores, block entities, fluids, chests, machines or unknown mod blocks are converted.
+- [ ] Confirm Core can bud a Nest and Resonance Spire over time.
+- [ ] Confirm Nest can grow cable/carpace and Bastion structures.
+- [ ] Verify spires stop at the configured eight-segment hard cap.
+- [ ] Confirm no automatic spread or structure growth occurs inside a Nullfield ward.
 
-- [ ] Run /hive growth pause; confirm Biomass, Core, Blight, Cable and Nest stop.
-- [ ] Restart the server; confirm the pause remains active.
-- [ ] Run /hive growth resume; confirm natural processes resume.\n- [ ] Confirm existing Crawlers and Brutes freeze during pause and resume afterwards.\n- [ ] Verify /hive territory status/list record newly infected chunk coordinates and persist across restart.
-- [ ] Place a Control Port and test redstone power/unpower.
-- [ ] Test Queen shutdown and resume through the Port.
-- [ ] Reboot Queen while shutdown is latched; verify the Port remains powered.
-- [ ] Use only one Control Port; multiple ports are not coordinated in this release.
+## D. Whitelist, combat and player safety
 
-## E. Lua network and Queen
+- [ ] With an empty whitelist, confirm HIVE organisms can target non-creative unwhitelisted players.
+- [ ] Add owner using `/hive whitelist add <online player>`; verify HIVE stops targeting them immediately.
+- [ ] Add a second trusted player and verify both are protected.
+- [ ] Restart the server and verify whitelist UUIDs persist.
+- [ ] Change a whitelisted player's username on a test account (where practical) and confirm UUID-based protection remains.
+- [ ] Remove a player using `/hive whitelist remove <online player>`; verify they become a valid target again outside wards.
+- [ ] Test `/hive whitelist clear` and confirm all player targets are re-enabled.
+- [ ] Confirm HIVE area pulses never damage players.
+- [ ] Confirm Crawlers, Reapers, Brutes and Siege Breakers do not attack other HIVE organisms.
+- [ ] Confirm HIVE creatures prioritise detected Spore command entities and attack other Spore mobs as expected.
+- [ ] Verify each organism drops HIVE Ichor with the intended loot count.
 
-- [ ] Install Queen with installer queen.
-- [ ] Create a private 32+ character pairing key.
-- [ ] Install a turtle with installer drone and the same key.
-- [ ] Run doctor on both.
-- [ ] Confirm invalid key or stale/invalid message is rejected.
-- [ ] Confirm all devices use protocol V4.
-- [ ] Verify the Queen assigns Worker, Builder, Supplier and Soldier roles.
-- [ ] Reboot Queen and drones; confirm they re-register.
+## E. Nullfield Anchor protection and ownership
 
-## F. Player safety and GPS
+- [ ] Craft the Anchor with exactly 4 Echo Shards, 4 Netherite Scraps and 1 Diamond Block.
+- [ ] Place it and verify automatic ownership is assigned to the placing player.
+- [ ] Test the anchor's centre chunk and all eight neighbouring chunks.
+- [ ] Test just outside each of the 3×3 coverage edges; those chunks should not be protected by that anchor.
+- [ ] Test HIVE seed placement, spread, structures, siege replacement and damage pulses inside the ward.
+- [ ] Verify HIVE organisms entering the ward are discarded and cannot target entities inside it.
+- [ ] Verify existing HIVE blocks are not deleted merely by placing an Anchor.
+- [ ] Verify a non-owner cannot break the Anchor.
+- [ ] Verify the recorded owner can break it and receive the block drop.
+- [ ] Verify an operator can remove another player's Anchor.
+- [ ] Verify pistons cannot move/pull the Anchor.
+- [ ] Verify ward coverage and owner persist through server restart.
+- [ ] Verify breaking the Anchor removes the ward record after restart.
+- [ ] Verify overlapping wards still cover shared chunks after one Anchor is removed.
+- [ ] Verify an Anchor in one dimension does not protect the same coordinates in another dimension.
+- [ ] Test the configured maximum ward count and the message/drop when that limit is reached.
 
-- [ ] Connect Advanced Peripherals Player Detector to Queen.
-- [ ] Register the owner using owner <online-player-name>.
-- [ ] Confirm the UUID in players matches the correct account.
-- [ ] Confirm a second player is classified as hostile only when UUID resolution succeeds.
-- [ ] Set up a four-computer GPS constellation in each Worker dimension.
-- [ ] Test gps locate 2 false on each Worker.
-- [ ] Confirm Worker waits when owner is unregistered, scan is stale, position is missing or GPS is unavailable.
-- [ ] Confirm Worker does not move/convert within the configured 48-block owner exclusion radius.
-- [ ] Verify multidimensional Player Detector configuration before operating across dimensions.
-- [ ] Confirm companion-mod /hive owner set is also configured; its saved UUID is separate from Queen's Lua owner.
+## F. Emergency redstone Control Ports
 
-## G. Worker, Builder, Supplier and Sentinel
+- [ ] Craft and place a Control Port.
+- [ ] Power it and verify HIVE growth/AI pauses.
+- [ ] Unpower it and verify the redstone stop clears.
+- [ ] Place two Control Ports; power both.
+- [ ] Unpower the first and confirm HIVE remains stopped while the second is powered.
+- [ ] Remove one powered port and confirm the other port continues to hold the stop.
+- [ ] Restart with a port powered and verify its saved power source is reconciled when the chunk loads.
+- [ ] Verify `/hive growth resume` does not override an active powered port.
 
-- [ ] Test one Worker in BIOMASS mode with safe stock blocks, fuel and tool.
-- [ ] Verify output chest left, fuel chest behind and correct unloading.
-- [ ] Verify it explores bounded sectors and records its route.
-- [ ] Verify unknown solid obstacles are not mined.
-- [ ] Verify emergency stop and Queen link loss leave it in safe hold.
-- [ ] Verify route recovery only after explicit recover <id> authorisation.
-- [ ] Test Builder's seven-block relay structure on a clear flat site.
-- [ ] Test Supplier with approved fuel and reject non-fuel items.
-- [ ] Verify Soldier alerts through display/speaker but does not perform physical attacks.
+## G. Spore siege and reclamation
 
-## H. RAID and shutdown
+- [ ] Run `/hive spore audit` in the exact Spore version and review missing block IDs.
+- [ ] Run `/hive spore scan` near a colony and confirm loaded mob IDs and recognised command nodes.
+- [ ] Verify Core outposts only use loaded eligible surface terrain and respect wards/player buffers.
+- [ ] Verify only the five configured dome wall blocks are replaced by Carapace.
+- [ ] Verify Brain Remnants and regrowth blocks are reclaimed after Proto/Hivetumor death.
+- [ ] Restart during reclamation and confirm saved colony sites resume processing.
+- [ ] Verify dome conversion is gradual and does not force-load chunks.
+- [ ] Verify HIVE doesn't convert unknown Spore blocks or block entities.
 
-- [ ] Keep RAID disarmed while validating owner safety.
-- [ ] Verify only a confirmed non-owner UUID activates OVERDRIVE.
-- [ ] Verify RAID restores the prior mode after the threat clears.
-- [ ] Verify detector errors never count as an all-clear.
-- [ ] Run Queen shutdown during each role and confirm safe hold.
-- [ ] Verify Companion natural growth pauses only when the Control Port is installed/wired, or the mod pause command is also used.
-- [ ] Run resume only after the test operator explicitly authorises it.
+## H. Dedicated-server performance and multi-player run
 
-## Acceptance
+- [ ] Run a small server with 2–4 players and default config for at least one hour.
+- [ ] Record baseline TPS/MSPT with no HIVE colonies.
+- [ ] Repeat with one active colony and compare TPS/MSPT.
+- [ ] Repeat with multiple active colonies and note loaded HIVE mob counts.
+- [ ] Confirm no chunk tickets are created by HIVE.
+- [ ] Restart repeatedly and verify no persistent state loss or command errors.
+- [ ] Test with the production chunk loader, map, storage and performance mods enabled.
+- [ ] Confirm player-safe radius and wards remain respected during movement between chunks.
 
-Only consider a small private-server trial after the relevant tests pass in the exact modpack. Keep a backup. This is still a development release: it does not yet include a self-sustaining native resource economy, large procedural structures, full territory/chunk management, autonomous chunk loading or a complete suite of native HIVE worker roles.
+## I. Release decision
+
+- [ ] All sections A–G pass.
+- [ ] Section H meets the server's TPS budget under expected player load.
+- [ ] Server owner confirms the experience is balanced and not too aggressive.
+- [ ] Full world backup and rollback JAR are available.
+
+Do not describe the mod as production-stable until the real server acceptance tests are completed. The current branch is a feature-complete release candidate, not a substitute for testing on your exact modpack.

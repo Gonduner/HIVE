@@ -1,69 +1,93 @@
-# HIVE Standalone – Installation
+# HIVE Standalone — Installation
 
-This branch builds the standalone NeoForge HIVE infection. It is not the legacy turtle installation.
+**Release candidate:** 1.0.0-rc1  
+**Target:** Minecraft 1.21.1 · Java 21 · NeoForge 21.1.268+
+
+This is the standalone infection mod. It does **not** require CC:Tweaked, turtles, a Queen computer, wireless modems or Advanced Peripherals.
 
 ## Download
 
-Open the [standalone HIVE build](https://github.com/Gonduner/HIVE/actions/runs/51830229487), then download the artifact named HIVE-Standalone-NeoForge-1.21.1 from the Artifacts section. Extract the ZIP to obtain the JAR.
+Download the current JAR from:
 
-Artifacts are retained for 90 days. The full source lives in standalone-mod/.
+- [HIVE Standalone JAR in this branch](downloads/HIVE-Standalone-NeoForge-1.21.1.jar)
+- [Standalone build workflow](https://github.com/Gonduner/HIVE/actions/workflows/standalone-hive.yml)
 
-## Requirements
+Do not install the legacy companion JAR at the same time. Both JARs register mod ID `hive`.
 
-- Minecraft 1.21.1
-- Java 21
-- NeoForge 21.1.268 or a compatible 21.1.x loader (verify your exact modpack version).
+## Install on a dedicated server
 
-The standalone JAR uses mod id hive. Do not install it alongside the older HIVE companion JAR because both contain the same mod id and registry IDs.
+1. Stop the server and make a complete world backup.
+2. Check that the server runs Minecraft 1.21.1, Java 21 and NeoForge 21.1.268 or a compatible 21.1.x loader.
+3. Copy `HIVE-Standalone-NeoForge-1.21.1.jar` into the server `mods/` directory.
+4. Copy the exact same JAR into every player's client `mods/` directory.
+5. Start the server and confirm that HIVE registers without a startup error.
+6. Join once. HIVE creates `<world>/serverconfig/hive-server.toml`.
+7. Before players explore, whitelist the owner and all trusted players.
 
-## Install
+## Default infection behaviour
 
-1. Back up your world.
-2. Stop the server.
-3. Put the standalone JAR in the server's mods folder.
-4. Put the same JAR in every player's client mods folder.
-5. Start server and clients with matching mod files.
+Natural seeding is enabled by default. Every 2,400 server ticks (about two minutes), HIVE attempts one new seed per dimension at a randomly selected location 32–64 blocks from an online player. It only uses already-loaded chunks and avoids the configured 24-block player buffer. A recognised Spore front favours a Core seed.
 
-No CC:Tweaked, turtles, wireless modems, Advanced Peripherals, GPS hosts or Lua installer is required.
+Biomass and Cores spread through a curated natural-terrain allowlist. Core grows Nests and Resonance Spires; Nests grow cable/carapace structures and produce the four HIVE organisms. Random-tick activity is dependent on loaded chunks and the world's random tick speed.
 
-## Natural world infection
+## Configure player hostility
 
-Natural seeding is enabled by default. Every 2400 server ticks (about two minutes), HIVE tries to place one new seed per dimension in already-loaded chunks around active players, 32–64 blocks away. Most seeds are Biomass; around one in twelve is a Core. The seed can spread into configured terrain and Spore biomass through random ticks.
+HIVE targets players by default. Add trusted players by UUID (the player must be online when the command is run):
 
-Seeding does not force-load chunks, and new infection is paused within 24 blocks of any online player. If a dimension has no active players, no new natural seeds are created there. Existing infection spreads only while its chunks are loaded and receiving random ticks.
+```text
+/hive whitelist add <online player>
+/hive whitelist list
+```
 
-## Protect the owner
+Remove a player with `/hive whitelist remove <online player>`. Use `/hive whitelist clear` only when all players should become hostile targets again. The old `/hive owner set` and `/hive owner clear` commands remain as single-owner compatibility shortcuts.
 
-Before enabling multiplayer hostility, run:
+## Protect bases
 
-    /hive owner set YOUR_USERNAME
+Craft a **Nullfield Anchor** from four Echo Shards, four Netherite Scraps and one Diamond Block. Place it in the chunk you want at the centre of the protected square. The Anchor protects a 3×3 chunk area (48×48 blocks) in that dimension.
 
-Until an owner is registered, HIVE creatures do not target any player. After registration they may target other players, but must exclude the registered owner. To disable player hostility, run:
+Only its recorded placer or a server operator can break it. Pistons cannot move it. Removing it disables the ward. Placing an Anchor does not remove infection already inside the protected area; it stops further HIVE spread, structure growth, siege replacement and HIVE area damage there. It does not replace a general land-claim mod.
 
-    /hive owner clear
+## Useful operator controls
 
-## Commands
+```text
+/hive help
+/hive infection status
+/hive infection stop
+/hive infection start
+/hive growth status
+/hive growth pause
+/hive growth resume
+/hive whitelist add <online player>
+/hive whitelist list
+/hive ward status
+/hive ward list
+/hive territory status
+/hive spore audit
+/hive spore scan
+```
 
-    /hive infection status
-    /hive territory status
-    /hive territory list
-    /hive growth status
-    /hive growth pause
-    /hive growth resume
-    /hive owner set <player>
-    /hive owner clear
-    /hive spawn crawler
-    /hive spawn brute
-    /hive spore audit
+All commands require operator permission level 2.
 
-## Server tuning
+- `infection stop` stops new seed placement only; existing colonies continue.
+- `growth pause` pauses existing spread, seeding, structure construction, siege reclamation and HIVE AI.
+- The redstone Control Port is a separate stop input. All placed ports are aggregated: a single unpowered port cannot cancel another powered port's stop.
+- `growth resume` does not override an active powered Control Port.
 
-After the first launch, edit <world>/serverconfig/hive-server.toml. The options control automatic seeding, timing, distance from players, seed counts, Biomass/Core/Blight/Cable spread rates, Nest production, Brute rarity, safety radius and saved territory limits.
+## Configuration and performance
 
-A manual pause and the optional redstone Control Port stop are saved. A pause also freezes existing HIVE creatures.
+Edit `<world>/serverconfig/hive-server.toml` after the first launch. Begin with the defaults. Increase `worldSeedIntervalTicks` to slow new seeds, reduce `worldSeedsPerCycle`, and increase the spread chance denominators to reduce growth. Keep `playerSafeRadius` at 24 or higher on a multiplayer server. `maxProtectionWards` limits the number of registered anchors.
 
-## Important limits
+HIVE never force-loads chunks. It skips block entities, fluids, ores, chests, machines and unknown blocks during automatic conversion. Large numbers of active random-ticking blocks and mobs can still affect TPS; monitor your server and avoid aggressive settings until measured.
 
-HIVE uses an explicit vanilla and Spore block allowlist. It does not replace block entities, fluids, ores, chests, machines or unknown blocks. Run /hive spore audit to see which configured Spore block IDs exist in your installed modpack. This does not verify every Spore creature.
+## Before opening to players
 
-The current infection is gradual and surface-oriented. It does not yet include full biome world generation, advanced resource harvesting, large industrial base construction, complete chunk territory mapping or an extensive creature roster. Test in a disposable copy of your exact modpack before using a valuable survival world.
+- [ ] Back up the world.
+- [ ] Confirm identical mod JAR on server and clients.
+- [ ] Whitelist the owner and staff.
+- [ ] Craft/place/test a Nullfield Anchor including the three chunk edges.
+- [ ] Verify non-owners cannot break anchors.
+- [ ] Test restart persistence for whitelist, wards and powered Control Ports.
+- [ ] Test HIVE growth and Spore compatibility in a copied world.
+- [ ] Monitor TPS before increasing infection rates.
+
+See [HIVE_TUTORIAL.md](HIVE_TUTORIAL.md) for player survival and commands, [SERVER_DEPLOYMENT.md](SERVER_DEPLOYMENT.md) for administration, and [TEST_PLAN.md](TEST_PLAN.md) for detailed tests.
