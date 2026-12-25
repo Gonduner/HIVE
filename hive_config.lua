@@ -79,6 +79,7 @@ C.infection = {
     -- These are the HIVE's visible black "goo" blocks.
     -- Workers must carry at least one of these items to replace an infection target.
     palette = {
+        "hive:hive_biomass",
         "minecraft:black_concrete",
         "minecraft:blackstone",
         "minecraft:polished_blackstone_bricks"
@@ -202,6 +203,7 @@ C.container_blocks = {
 C.floor_priority = C.infection.palette
 
 C.build_priority = {
+    "hive:hive_core",
     "minecraft:black_concrete",
     "minecraft:polished_blackstone_bricks",
     "minecraft:blackstone",
