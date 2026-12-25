@@ -9,11 +9,9 @@ This branch is the standalone Minecraft-mod direction for HIVE. It does not requ
 
 ## Get the standalone JAR
 
-1. Open the [latest standalone HIVE build](https://github.com/Gonduner/HIVE/actions/runs/51830229487).
-2. In the Artifacts section, download HIVE-Standalone-NeoForge-1.21.1.
-3. Extract the ZIP and install the JAR in the server and every client mods folder.
+**Direct JAR download:** [HIVE-Standalone-NeoForge-1.21.1.jar](downloads/HIVE-Standalone-NeoForge-1.21.1.jar)
 
-The Actions artifact is retained for 90 days. The source module is in standalone-mod/.
+The same JAR is also attached as a build artifact to each successful workflow run. The repository copy is replaced automatically after each successful build. The source module is in standalone-mod/.
 
 **Important:** this branch uses mod id hive. Do not install the earlier HIVE companion JAR at the same time; both register the same mod id and block/entity identifiers.
 
