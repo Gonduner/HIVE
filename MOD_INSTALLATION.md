@@ -57,6 +57,33 @@ The installer preserves the local pairing key. Do not create a new key during an
 
 Load each Worker with a stack of **HIVE Biomass** if available. The Worker prefers that item for replacing targets, with black concrete, blackstone and polished blackstone bricks as fallbacks. Load the Builder with HIVE Cores if you want its relay structure to act as a growth anchor.
 
+## Connect the Queen emergency stop to natural growth
+
+The companion mod adds a HIVE Emergency Control Port. It listens for redstone power:
+
+- Powered = natural HIVE growth paused.
+- Unpowered = natural HIVE growth allowed.
+
+The Queen uses its redstone output on the `bottom` side by default. Place the Queen computer directly above a HIVE Emergency Control Port, or run redstone from the selected Queen side to the port. The configured side is `C.emergency_control_side` in `hive_config.lua`.
+
+After this is wired:
+
+- `shutdown` on the Queen latches the stop, saves it, and powers the Control Port.
+- `resume` clears the latch and removes power from the Control Port.
+- When the Queen reboots, it restores the redstone output from the saved emergency latch.
+
+The port must remain in a loaded chunk. If it is not installed or wired, the Queen still stops the turtle roles, but autonomous block growth continues independently.
+
+Server operators can also use these companion-mod commands as a manual fallback:
+
+```text
+/hive growth status
+/hive growth pause
+/hive growth resume
+```
+
+The manual pause is in-memory and resets on a server restart. The Queen-controlled redstone latch is the preferred emergency-stop integration.
+
 ## Safe first test
 
 Use a backup or disposable creative world first:
