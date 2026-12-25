@@ -43,6 +43,10 @@ public final class HiveMod {
             "hive_core", HiveCoreBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(5.0F, 12.0F)
                     .sound(SoundType.SCULK).lightLevel(state -> 7).randomTicks());
+    public static final DeferredBlock<Block> HIVE_VEIN = BLOCKS.registerBlock(
+            "hive_vein", HiveVeinBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(3.5F, 9.0F)
+                    .sound(SoundType.DEEPSLATE).lightLevel(state -> 2).randomTicks());
     public static final DeferredBlock<Block> HIVE_BLIGHT = BLOCKS.registerBlock(
             "hive_blight", HiveBlightBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0F, 8.0F)
@@ -67,6 +71,7 @@ public final class HiveMod {
     public static final DeferredItem<BlockItem> HIVE_BIOMASS_ITEM = ITEMS.registerSimpleBlockItem("hive_biomass", HIVE_BIOMASS);
     public static final DeferredItem<BlockItem> HIVE_CORE_ITEM = ITEMS.registerSimpleBlockItem("hive_core", HIVE_CORE);
     public static final DeferredItem<BlockItem> HIVE_BLIGHT_ITEM = ITEMS.registerSimpleBlockItem("hive_blight", HIVE_BLIGHT);
+    public static final DeferredItem<BlockItem> HIVE_VEIN_ITEM = ITEMS.registerSimpleBlockItem("hive_vein", HIVE_VEIN);
     public static final DeferredItem<BlockItem> HIVE_CABLE_ITEM = ITEMS.registerSimpleBlockItem("hive_cable", HIVE_CABLE);
     public static final DeferredItem<BlockItem> HIVE_NEST_ITEM = ITEMS.registerSimpleBlockItem("hive_nest", HIVE_NEST);
     public static final DeferredItem<BlockItem> HIVE_CARAPACE_ITEM = ITEMS.registerSimpleBlockItem("hive_carapace", HIVE_CARAPACE);
@@ -82,6 +87,7 @@ public final class HiveMod {
                         output.accept(HIVE_BIOMASS_ITEM.get());
                         output.accept(HIVE_CORE_ITEM.get());
                         output.accept(HIVE_BLIGHT_ITEM.get());
+                        output.accept(HIVE_VEIN_ITEM.get());
                         output.accept(HIVE_CABLE_ITEM.get());
                         output.accept(HIVE_NEST_ITEM.get());
                         output.accept(HIVE_CARAPACE_ITEM.get());
@@ -218,7 +224,7 @@ public final class HiveMod {
                         }))
                         .then(Commands.literal("list").executes(context -> {
                             context.getSource().sendSuccess(() -> Component.literal(
-                                    "Strains: BIOMASS, CORE, BLIGHT, CABLE, NEST and CARAPACE. Organisms: CRAWLER and BRUTE."),
+                                    "Strains: BIOMASS, CORE, BLIGHT and VEIN; structures: CABLE, NEST and CARAPACE. Organisms: CRAWLER and BRUTE."),
                                     false);
                             return 1;
                         }))));
