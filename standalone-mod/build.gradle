@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.151'
@@ -51,8 +53,10 @@ tasks.register('decodeHiveTextures') {
         def outputRoot = generatedTextureDir.get().asFile
         def blockTextureDir = new File(outputRoot, "assets/hive/textures/block")
         def entityTextureDir = new File(outputRoot, "assets/hive/textures/entity")
+        def itemTextureDir = new File(outputRoot, "assets/hive/textures/item")
         blockTextureDir.mkdirs()
         entityTextureDir.mkdirs()
+        itemTextureDir.mkdirs()
 
         fileTree(textureSourceDir).matching {
             include("*.png.b64")
@@ -128,7 +132,18 @@ tasks.register('decodeHiveTextures') {
                         else if (armourPlate) { r = 28 + noise; g = 12 + noise / 3; b = 16 + noise / 3 }
                         else { r = 7 + noise / 3; g = 8 + noise / 3; b = 11 + noise / 3 }
                     }
-                    int argb = (255 << 24) | (Math.min(255, r) << 16) | (Math.min(255, g) << 8) | Math.min(255, b)
+                    if (style == 'ichor') {
+                        int dx = x - 7
+                        int dy = y - 7
+                        int distance = dx * dx + dy * dy
+                        boolean highlight = x >= 4 && x <= 7 && y >= 3 && y <= 6
+                        if (distance <= 42) {
+                            if (highlight) { r = 255; g = 92 + noise; b = 36 }
+                            else { r = 112 + noise * 3; g = 8 + noise / 2; b = 24 + noise }
+                        }
+                    }
+                    int alpha = style == 'ichor' && ((x - 7) * (x - 7) + (y - 7) * (y - 7) > 42) ? 0 : 255
+                    int argb = (alpha << 24) | (Math.min(255, r) << 16) | (Math.min(255, g) << 8) | Math.min(255, b)
                     image.setRGB(x, y, argb)
                 }
             }
@@ -147,6 +162,7 @@ tasks.register('decodeHiveTextures') {
         writePattern(new File(entityTextureDir, "hive_brute.png"), 64, 32, "brute")
         writePattern(new File(entityTextureDir, "hive_reaper.png"), 64, 32, "reaper")
         writePattern(new File(entityTextureDir, "hive_siegebreaker.png"), 64, 32, "siegebreaker")
+        writePattern(new File(itemTextureDir, "hive_ichor.png"), 16, 16, "ichor")
     }
 }
 
@@ -173,4 +189,72 @@ tasks.named('processResources') {
 
 tasks.named('jar') {
     archiveClassifier = ''
+}
+
+
+import groovy.json.JsonSlurper
+
+// Guard against incomplete releases: every registered HIVE block/item/entity must
+// have its client presentation, translation and relevant data resources.
+tasks.register('validateHiveContent') {
+    group = 'verification'
+    description = 'Validates HIVE block, item, entity, recipe, loot-table and JSON resources.'
+
+    doLast {
+        def resources = file('src/main/resources')
+        def modSource = file('src/main/java/com/gonduner/hive/HiveMod.java').getText('UTF-8')
+        def entitySource = file('src/main/java/com/gonduner/hive/HiveEntities.java').getText('UTF-8')
+        def langFile = new File(resources, 'assets/hive/lang/en_us.json')
+        def lang = new JsonSlurper().parse(langFile)
+        def errors = []
+
+        def blockIds = (modSource =~ /BLOCKS\\.registerBlock\\(\\s*"([^"]+)"/).collect { it[1] }.unique()
+        def itemIds = (modSource =~ /ITEMS\\.register(?:SimpleBlockItem)?\\(\\s*"([^"]+)"/).collect { it[1] }.unique()
+        def entityIds = (entitySource =~ /ENTITY_TYPES\\.register\\(\\s*"([^"]+)"/).collect { it[1] }.unique()
+
+        blockIds.each { id ->
+            [
+                "assets/hive/blockstates/${id}.json",
+                "assets/hive/models/block/${id}.json",
+                "assets/hive/models/item/${id}.json",
+                "data/hive/loot_table/blocks/${id}.json",
+                "data/hive/recipes/${id}.json"
+            ].each { relative ->
+                if (!new File(resources, relative).isFile()) errors << "Missing resource: ${relative}"
+            }
+            if (!lang.containsKey("block.hive.${id}")) errors << "Missing translation: block.hive.${id}"
+        }
+
+        itemIds.findAll { !blockIds.contains(it) }.each { id ->
+            if (!new File(resources, "assets/hive/models/item/${id}.json").isFile()) {
+                errors << "Missing item model: assets/hive/models/item/${id}.json"
+            }
+            if (!lang.containsKey("item.hive.${id}")) errors << "Missing translation: item.hive.${id}"
+        }
+
+        entityIds.each { id ->
+            if (!new File(resources, "data/hive/loot_table/entities/${id}.json").isFile()) {
+                errors << "Missing entity loot table: data/hive/loot_table/entities/${id}.json"
+            }
+            if (!lang.containsKey("entity.hive.${id}")) errors << "Missing translation: entity.hive.${id}"
+        }
+
+        fileTree(resources).matching { include '**/*.json' }.files.each { jsonFile ->
+            try {
+                new JsonSlurper().parse(jsonFile)
+            } catch (Exception exception) {
+                errors << "Invalid JSON: ${resources.toPath().relativize(jsonFile.toPath())} (${exception.message})"
+            }
+        }
+
+        if (!errors.isEmpty()) {
+            throw new GradleException("HIVE content validation failed:\\n - " + errors.join("\\n - "))
+        }
+
+        logger.lifecycle("HIVE content validation passed: ${blockIds.size()} blocks, ${itemIds.size()} items, ${entityIds.size()} entities, all JSON resources parsed.")
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('validateHiveContent')
 }

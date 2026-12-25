@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["RCR", "CEC", "RCR"],
+  "key": {
+    "R": {"item": "minecraft:redstone"},
+    "C": {"item": "minecraft:copper_ingot"},
+    "E": {"item": "minecraft:echo_shard"}
+  },
+  "result": {"id": "hive:hive_control_port", "count": 1}
+}
