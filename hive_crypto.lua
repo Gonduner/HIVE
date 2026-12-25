@@ -143,7 +143,55 @@ local function hmacSha256(key, message)
     return hex(finalHash)
 end
 
+local function canonical(value, seen)
+    local kind = type(value)
+
+    if kind == "nil" then return "nil" end
+    if kind == "boolean" then return value and "true" or "false" end
+    if kind == "number" then
+        if value ~= value or value == math.huge or value == -math.huge then
+            error("Non-finite number in signed message")
+        end
+        return string.format("%.17g", value)
+    end
+    if kind == "string" then return string.format("%q", value) end
+    if kind ~= "table" then
+        error("Unsupported type in signed message: " .. kind)
+    end
+
+    seen = seen or {}
+    if seen[value] then error("Cycle in signed message") end
+    seen[value] = true
+
+    local keys = {}
+    for key in pairs(value) do
+        local keyType = type(key)
+        if keyType ~= "string" and keyType ~= "number" and keyType ~= "boolean" then
+            error("Unsupported table key type in signed message")
+        end
+        keys[#keys + 1] = key
+    end
+
+    table.sort(keys, function(a, b)
+        local ta, tb = type(a), type(b)
+        if ta ~= tb then return ta < tb end
+        return tostring(a) < tostring(b)
+    end)
+
+    local parts = { "{" }
+    for _, key in ipairs(keys) do
+        parts[#parts + 1] = "[" .. canonical(key, seen) .. "]="
+        parts[#parts + 1] = canonical(value[key], seen)
+        parts[#parts + 1] = ";"
+    end
+    parts[#parts + 1] = "}"
+
+    seen[value] = nil
+    return table.concat(parts)
+end
+
 return {
     sha256 = function(message) return hex(sha256Raw(message)) end,
-    hmac = hmacSha256
+    hmac = hmacSha256,
+    canonical = canonical
 }
