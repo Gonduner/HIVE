@@ -1,6 +1,7 @@
 -- HIVE WORKER
 -- Expanding bounded patrol. Removes only configured Spore/sculk/mycelium blocks.
--- Retraces its path, docks, deposits materials, and refuels from the rear chest.
+-- Replaces infected floor blocks with clean blocks carried in its inventory.
+-- Retraces its path, docks, deposits salvage, and refuels from the rear chest.
 
 local C = require("hive_config")
 local H = require("hive_common")
@@ -71,6 +72,18 @@ local function turnRight()
     path[#path + 1] = "R"
 end
 
+local function purgeCurrentCell()
+    local floorOK, floorBlock = H.purgeCurrentFloor(queenId)
+    if not floorOK then return false, floorBlock end
+    if floorBlock then purgedThisRun = purgedThisRun + 1 end
+
+    local ceilingOK, ceilingBlock = H.purgeCurrentCeiling(queenId)
+    if not ceilingOK then return false, ceilingBlock end
+    if ceilingBlock then purgedThisRun = purgedThisRun + 1 end
+
+    return true
+end
+
 local function moveForward()
     if not service("PURGING") then return false, "STOPPED" end
 
@@ -79,15 +92,19 @@ local function moveForward()
         return false, "LOW_FUEL"
     end
 
+    local cellOK, cellReason = purgeCurrentCell()
+    if not cellOK then
+        H.report(queenId, "WORKER_BLOCKED", { block = cellReason })
+        return false, "BLOCKED: " .. tostring(cellReason)
+    end
+
     local clear, clearedBlock = H.clearFront(queenId)
     if not clear then
         H.report(queenId, "WORKER_BLOCKED", { block = clearedBlock })
         return false, "BLOCKED: " .. tostring(clearedBlock)
     end
 
-    if clearedBlock then
-        purgedThisRun = purgedThisRun + 1
-    end
+    if clearedBlock then purgedThisRun = purgedThisRun + 1 end
 
     local ok, reason = turtle.forward()
     if not ok then
@@ -188,6 +205,15 @@ local function sweepSector(width, rows)
         end
     end
 
+    -- Clean the final tile before leaving the sector.
+    if completed then
+        local cellOK, cellReason = purgeCurrentCell()
+        if not cellOK then
+            completed = false
+            reason = "BLOCKED: " .. tostring(cellReason)
+        end
+    end
+
     local returned = returnHome()
 
     if returned then
@@ -201,7 +227,6 @@ local function sweepSector(width, rows)
     stats.purged = stats.purged + purgedThisRun
     stats.cycles = stats.cycles + 1
 
-    -- Expand the next patrol rectangle only after a fully completed sweep.
     if completed and returned then
         stats.width = math.min(C.worker.max_width, width + C.worker.growth_step)
         stats.rows = math.min(C.worker.max_rows, rows + C.worker.growth_step)
@@ -229,7 +254,8 @@ term.setCursorPos(1, 1)
 print("HIVE WORKER ONLINE")
 print("Initial sector: " .. C.worker.width .. " x " .. C.worker.rows)
 print("Growth limit: " .. C.worker.max_width .. " x " .. C.worker.max_rows)
-print("Only configured Spore/sculk targets are removed.")
+print("Removes configured Spore/sculk targets at front, floor, and ceiling.")
+print("Floor targets are replaced with clean blocks from turtle inventory.")
 print("Unknown blocks and ordinary terrain are protected.")
 
 while not stopRequested do
