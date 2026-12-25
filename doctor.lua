@@ -80,10 +80,12 @@ end
 
 local required = {
     "hive_config.lua",
+    "hive_crypto.lua",
     "startup.lua"
 }
 
 if turtle then
+    required[#required + 1] = "hive_crypto.lua"
     required[#required + 1] = "hive_common.lua"
     required[#required + 1] = "drone.lua"
     required[#required + 1] = "worker.lua"
