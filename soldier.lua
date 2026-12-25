@@ -96,7 +96,7 @@ while true do
 
     if sender == queenId and type(message) == "table"
         and message.version == C.version
-        and message.auth == H.networkKey then
+        and H.verifyMessage(message, sender) then
 
         if message.type == "ACK" then
             lastQueenAck = os.clock()
