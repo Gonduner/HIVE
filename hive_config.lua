@@ -14,8 +14,17 @@ C.heartbeat_timeout = 18
 C.player_scan_interval = 3
 
 C.player_detector_type = "player_detector"
-C.require_owner_registration_for_combat = true
-C.combat_enabled = false -- Sentinel alerts only until GPS/player combat is tested.
+C.combat_enabled = false -- Sentinel alerts only; no physical PvP attacks in this release.
+
+-- Worker personal-space protection. Workers require a current Player Detector scan.
+-- If the owner is online in this dimension, they also require a GPS fix and hold
+-- whenever the owner is within this radius.
+C.owner_safety = {
+    enabled = true,
+    dimension = "minecraft:overworld",
+    radius = 24,
+    scan_max_age = 10
+}
 
 C.role_sequence = {
     "WORKER",
