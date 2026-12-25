@@ -83,40 +83,57 @@ local function buildNode()
 
     local results = {}
 
-    -- Lower and upper walls are placed in sequence; front is left open as an entrance.
-    results[#results + 1] = placeDirection(3)
-    results[#results + 1] = placeDirection(2)
-    results[#results + 1] = placeDirection(1)
+    -- Lower walls: left, back, right. The entrance stays open.
+    for _, turns in ipairs({ 3, 2, 1 }) do
+        if not safeToBuild() then return false, "QUEEN_STOPPED" end
+        local placed, reason = placeDirection(turns)
+        if not placed then
+            return false, "Lower wall placement failed: " .. tostring(reason)
+        end
+        results[#results + 1] = true
+    end
 
     if not safeToBuild() then return false, "QUEEN_STOPPED" end
     if not turtle.up() then return false, "Could not reach upper building level." end
 
-    results[#results + 1] = placeDirection(3)
-    results[#results + 1] = placeDirection(2)
-    results[#results + 1] = placeDirection(1)
-
-    if safeToBuild() then
-        results[#results + 1] = H.placeBuildBlock("up")
-    else
-        results[#results + 1] = false
+    -- Upper walls: left, back, right. The front stays open and two blocks high.
+    for _, turns in ipairs({ 3, 2, 1 }) do
+        if not safeToBuild() then
+            turtle.down()
+            return false, "QUEEN_STOPPED"
+        end
+        local placed, reason = placeDirection(turns)
+        if not placed then
+            turtle.down()
+            return false, "Upper wall placement failed: " .. tostring(reason)
+        end
+        results[#results + 1] = true
     end
 
+    if not safeToBuild() then
+        turtle.down()
+        return false, "QUEEN_STOPPED"
+    end
+
+    local roofPlaced, roofReason = H.placeBuildBlock("up")
     turtle.down()
 
-    local placed = 0
-    for _, result in ipairs(results) do
-        if result then placed = placed + 1 end
+    if not roofPlaced then
+        return false, "Roof placement failed: " .. tostring(roofReason)
     end
 
-    local exited = turtle.forward()
+    local exited, exitReason = turtle.forward()
+    if not exited then
+        H.report(queenId, "BUILDER_EXIT_BLOCKED", { reason = tostring(exitReason) })
+    end
 
     H.report(queenId, "BUILD_COMPLETE", {
         structure = "HIVE_BLACK_RELAY_NODE",
-        blocksPlaced = placed,
+        blocksPlaced = 7,
         exited = exited
     })
 
-    return true, "HIVE relay node built: " .. tostring(placed) .. " blocks."
+    return true, "HIVE relay node built: 7 blocks."
 end
 
 term.clear()
