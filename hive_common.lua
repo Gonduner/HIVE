@@ -371,7 +371,11 @@ function H.ownerClearance()
     end
 
     local workerDimension = C.owner_safety.dimension
-    if position.dimension and workerDimension and position.dimension ~= workerDimension then
+    if type(position.dimension) ~= "string" then
+        return false, "OWNER_DIMENSION_UNKNOWN"
+    end
+
+    if workerDimension and position.dimension ~= workerDimension then
         return true, "OWNER_IN_OTHER_DIMENSION"
     end
 
