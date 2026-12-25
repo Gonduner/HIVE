@@ -52,61 +52,59 @@ local function transferFuel()
     local valid, reason = checkChests()
     if not valid then return 0, reason end
 
-    -- The input chest must contain only approved fuel items.
-    -- The Supplier never transfers unknown items to the output chest.
-    local movedItems = 0
+    turtle.turnLeft()
+    turtle.turnLeft()
+    local outputExists, output = turtle.inspect()
+    turtle.turnLeft()
+    turtle.turnLeft()
+    if not outputExists or not output or not H.isContainer(output.name) then
+        return 0, "OUTPUT_CHEST_MISSING"
+    end
 
-    for _ = 1, 4 do
-        local safe = safeTick()
-        if not safe then return movedItems, "STOPPED" end
+    local movedItems = 0
+    for _ = 1, 16 do
+        local safe, stopReason = safeTick()
+        if not safe then return movedItems, "STOPPED: " .. tostring(stopReason) end
 
         local empty = H.findEmptySlot()
         if not empty then break end
-
         turtle.select(empty)
-        if not turtle.suck(16) then break end
-    end
+        if not turtle.suck(64) then break end
 
-    turtle.turnLeft()
-    turtle.turnLeft()
+        local detail = turtle.getItemDetail(empty)
+        if not detail then break end
+        if not H.isFuelItem(detail.name) then
+            turtle.select(empty)
+            if not turtle.drop() then
+                return movedItems, "NON_FUEL_RETURN_FAILED: " .. tostring(detail.name)
+            end
+            return movedItems, "INPUT_CONTAINS_NON_FUEL: " .. tostring(detail.name)
+        end
 
-    local outputExists, output = turtle.inspect()
-    if not outputExists or not output or not H.isContainer(output.name) then
+        safe, stopReason = safeTick()
+        if not safe then return movedItems, "STOPPED: " .. tostring(stopReason) end
+
         turtle.turnLeft()
         turtle.turnLeft()
-        return movedItems, "OUTPUT_CHEST_MISSING"
-    end
-
-    local stopped = false
-    for slot = 1, 16 do
-        local safe = safeTick()
-        if not safe then
-            stopped = true
-            break
+        local outputStillExists, outputBlock = turtle.inspect()
+        if not outputStillExists or not outputBlock or not H.isContainer(outputBlock.name) then
+            turtle.turnLeft()
+            turtle.turnLeft()
+            return movedItems, "OUTPUT_CHEST_MISSING"
         end
 
-        local detail = turtle.getItemDetail(slot)
-        if detail and H.isFuelItem(detail.name) then
-            local before = turtle.getItemCount(slot)
-            turtle.select(slot)
-            turtle.drop()
-            movedItems = movedItems + (before - turtle.getItemCount(slot))
+        local before = turtle.getItemCount(empty)
+        turtle.select(empty)
+        turtle.drop()
+        local remaining = turtle.getItemCount(empty)
+        movedItems = movedItems + (before - remaining)
+        turtle.turnLeft()
+        turtle.turnLeft()
+
+        if remaining > 0 then
+            return movedItems, "OUTPUT_CHEST_FULL_OR_FUEL_REMAINS"
         end
     end
-
-    local fuelRemaining = 0
-    for slot = 1, 16 do
-        local detail = turtle.getItemDetail(slot)
-        if detail and H.isFuelItem(detail.name) then
-            fuelRemaining = fuelRemaining + detail.count
-        end
-    end
-
-    turtle.turnLeft()
-    turtle.turnLeft()
-
-    if stopped then return movedItems, "STOPPED" end
-    if fuelRemaining > 0 then return movedItems, "OUTPUT_CHEST_FULL_OR_FUEL_REMAINS" end
     return movedItems, "OK"
 end
 
