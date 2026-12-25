@@ -142,10 +142,7 @@ final class HiveGrowth {
 
         AABB area = new AABB(source).inflate(radius);
         for (Monster monster : level.getEntitiesOfClass(Monster.class, area)) {
-            if (!monster.isAlive() || !monster.isWithinRestriction()) {
-                // isWithinRestriction is not used as a permission check; the
-                // entity can still be within the effect radius even when false.
-            }
+            if (!monster.isAlive()) continue;
 
             double dx = monster.getX() - (source.getX() + 0.5D);
             double dy = monster.getY() - (source.getY() + 0.5D);
