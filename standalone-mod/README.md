@@ -4,16 +4,16 @@ HIVE is a standalone NeoForge mod for Minecraft 1.21.1. It is an autonomous tech
 
 ## Core behaviour
 
-1. Autonomous seeding: every configured interval, the infection director checks eligible terrain in already-loaded areas around active players. It can place a small HIVE Biomass patch or, more rarely, a stronger Core at a configurable distance. Each chunk is checked only once.
-2. Block propagation: Biomass and Core spread through a strict vanilla terrain and Spore block allowlist using random ticks. Blight specialises in Spore biomass. Cable tendrils creep along solid surfaces.
-3. Colony formation: mature Cores can bud Brood Nests. Nests grow limited carapace ribs and cables and slowly spawn Crawler organisms, with a rare Brute.
-4. Native AI: Crawlers and Brutes wander, defend the infection against hostile monsters and can attack non-owner players after an operator registers the protected owner.
-5. Persistent territory: pause state, protected owner, seeded chunks and chunks where new HIVE blocks were placed are saved in the world data.
+1. **Autonomous seeding:** every configured interval, the infection director checks eligible terrain in already-loaded areas around active players. It can place Biomass or, more rarely, a stronger Core at a configurable distance. Each chunk is checked only once.
+2. **Adaptive propagation:** Biomass and Core spread through a strict vanilla terrain and Spore block allowlist using random ticks. When a Core consumes a configured Spore block, it produces HIVE Blight instead of ordinary Biomass. Blight then specialises in consuming further Spore blocks. Cable tendrils creep along solid surfaces.
+3. **Colony formation:** Cores can bud Brood Nests. Nests grow limited carapace ribs and cables and slowly spawn Crawler organisms, with a rare Brute.
+4. **Native AI:** Crawlers and Brutes defend the infection against hostile monsters and can attack non-owner players after an operator registers the protected owner.
+5. **Persistent territory:** pause state, protected owner, seeded chunks and chunks where new HIVE blocks were placed are saved in the world data.
 
 ## Included content
 
 - hive:hive_biomass — primary terrain infection.
-- hive:hive_core — stronger infection anchor.
+- hive:hive_core — stronger infection anchor and adaptive strain source.
 - hive:hive_blight — Spore-focused strain.
 - hive:hive_cable — surface tendril.
 - hive:hive_nest — brood production structure.
@@ -43,7 +43,7 @@ For a new server, let the world run for a while with the default settings. Use a
 
 ## Owner protection
 
-The companion keeps one protected owner UUID in the save. Before enabling player hostility, register the protected player:
+One protected owner UUID is stored in the save. Before enabling player hostility, register the protected player:
 
     /hive owner set <your-online-player-name>
 
