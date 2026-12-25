@@ -22,7 +22,7 @@ C.combat_enabled = false -- Sentinel alerts only; no physical PvP attacks in thi
 C.owner_safety = {
     enabled = true,
     dimension = "minecraft:overworld",
-    radius = 24,
+    radius = 32,
     scan_max_age = 10
 }
 
