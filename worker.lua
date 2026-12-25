@@ -157,10 +157,6 @@ local function turnRight()
 end
 
 local function convertCurrentCell()
-    if not waitForOwnerClearance() then
-        return false, "OWNER_SAFETY_STOPPED"
-    end
-
     local ok, converted = H.convertCurrentCell(queenId)
     if not ok then return false, converted end
 
@@ -446,10 +442,15 @@ local function sweepSector(sectorIndex, sectorX, sectorZ)
     end
 
     if completed then
-        local cellOK, cellReason = convertCurrentCell()
-        if not cellOK then
+        if not waitForOwnerClearance() then
             completed = false
-            cycleReason = "BLOCKED: " .. tostring(cellReason)
+            cycleReason = cycleReason or "OWNER_SAFETY_STOPPED"
+        else
+            local cellOK, cellReason = convertCurrentCell()
+            if not cellOK then
+                completed = false
+                cycleReason = "BLOCKED: " .. tostring(cellReason)
+            end
         end
     end
 
