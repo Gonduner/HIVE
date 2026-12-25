@@ -14,7 +14,8 @@ HIVE is a standalone NeoForge mod for Minecraft 1.21.1. It is an autonomous tech
 
 - hive:hive_biomass — primary terrain infection.
 - hive:hive_core — stronger infection anchor and adaptive strain source.
-- hive:hive_blight — Spore-focused strain.
+- hive:hive_blight — Spore-focused adaptive strain.
+- hive:hive_vein — mineral-infiltration strain that converts common stone, not ores.
 - hive:hive_cable — surface tendril.
 - hive:hive_nest — brood production structure.
 - hive:hive_carapace — hardened construction matter.
@@ -90,6 +91,7 @@ Important defaults:
 | biomassSpreadChance | 8 | Biomass one-in-eight random tick roll. |
 | coreSpreadChance | 3 | Core one-in-three random tick roll. |
 | blightSpreadChance | 4 | Blight one-in-four Spore-only roll. |
+| veinSpreadChance | 5 | Vein one-in-five stone-conversion roll. |
 
 Smaller spread chance denominators mean faster infection. Actual spread rate depends on the world's random tick speed and loaded chunks.
 
