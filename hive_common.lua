@@ -300,8 +300,8 @@ function H.processMessages(queenId)
                 if message.mode then H.setMode(message.mode) end
                 H.ownerState.configured = message.ownerConfigured == true
 
-                if message.emergencyStop == true then
-                    H.emergency = true
+                H.emergency = message.emergencyStop == true
+                if H.emergency then
                     result = "STOP"
                 end
 
