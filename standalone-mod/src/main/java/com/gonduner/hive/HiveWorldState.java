@@ -36,6 +36,8 @@ public final class HiveWorldState extends SavedData {
     private final Set<String> colonyOutposts = new TreeSet<>();
     private final Map<String, String> whitelist = new TreeMap<>();
     private final Map<String, ProtectionWard> protectionWards = new TreeMap<>();
+    private final Set<String> protectedChunks = new TreeSet<>();
+    private final Set<String> poweredControlPorts = new TreeSet<>();
 
     public record WhitelistEntry(String uuid, String name) {}
     public record ProtectionWard(String dimension, int x, int y, int z, String ownerUuid, String ownerName) {}
@@ -54,6 +56,7 @@ public final class HiveWorldState extends SavedData {
         state.seedingPaused = tag.getBoolean("SeedingPaused");
         state.redstoneStop = tag.getBoolean("RedstoneStop");
         state.ownerUuid = tag.getString("OwnerUUID");
+        readStringSet(tag, "PoweredControlPorts", state.poweredControlPorts);
         readStringSet(tag, "InfectedChunks", state.infectedChunks);
         readStringSet(tag, "SeededChunks", state.seededChunks);
         readStringSet(tag, "SiegeSeededChunks", state.siegeSeededChunks);
@@ -78,6 +81,14 @@ public final class HiveWorldState extends SavedData {
                     value.getInt("Z"), owner, value.getString("OwnerName"));
             state.protectionWards.put(wardKey(dimension, ward.x(), ward.y(), ward.z()), ward);
         }
+        // Older builds serialised the legacy owner as an apparent whitelist entry.
+        // Keep the dedicated OwnerUUID field authoritative, but remove that synthetic
+        // entry so /hive owner clear remains effective after a restart.
+        String legacyEntryName = state.whitelist.get(state.ownerUuid);
+        if (!state.ownerUuid.isBlank() && "legacy owner".equals(legacyEntryName)) {
+            state.whitelist.remove(state.ownerUuid);
+        }
+        state.rebuildProtectedChunks();
         return state;
     }
 
@@ -94,6 +105,7 @@ public final class HiveWorldState extends SavedData {
         tag.putBoolean("SeedingPaused", seedingPaused);
         tag.putBoolean("RedstoneStop", redstoneStop);
         tag.putString("OwnerUUID", ownerUuid);
+        writeStringSet(tag, "PoweredControlPorts", poweredControlPorts);
         writeStringSet(tag, "InfectedChunks", infectedChunks);
         writeStringSet(tag, "SeededChunks", seededChunks);
         writeStringSet(tag, "SiegeSeededChunks", siegeSeededChunks);
@@ -106,12 +118,6 @@ public final class HiveWorldState extends SavedData {
             value.putString("UUID", entry.getKey());
             value.putString("Name", entry.getValue());
             whitelistTags.add(value);
-        }
-        if (!ownerUuid.isBlank() && !whitelist.containsKey(ownerUuid)) {
-            CompoundTag legacyOwner = new CompoundTag();
-            legacyOwner.putString("UUID", ownerUuid);
-            legacyOwner.putString("Name", "legacy owner");
-            whitelistTags.add(legacyOwner);
         }
         tag.put("Whitelist", whitelistTags);
 
@@ -152,12 +158,32 @@ public final class HiveWorldState extends SavedData {
         }
     }
 
-    public void setRedstoneStop(boolean stopped) {
-        if (redstoneStop != stopped) {
-            redstoneStop = stopped;
-            setDirty();
+    public void setControlPortPower(ServerLevel level, BlockPos pos, boolean powered) {
+        String key = controlPortKey(level, pos);
+        boolean changed = powered ? poweredControlPorts.add(key) : poweredControlPorts.remove(key);
+        boolean shouldStop = !poweredControlPorts.isEmpty();
+        if (redstoneStop != shouldStop) {
+            redstoneStop = shouldStop;
+            changed = true;
         }
+        if (changed) setDirty();
     }
+
+    public void removeControlPort(ServerLevel level, BlockPos pos) {
+        String key = controlPortKey(level, pos);
+        boolean changed = poweredControlPorts.remove(key);
+        boolean shouldStop = !poweredControlPorts.isEmpty();
+        if (redstoneStop != shouldStop) {
+            redstoneStop = shouldStop;
+            changed = true;
+        }
+        if (changed) setDirty();
+    }
+
+    private static String controlPortKey(ServerLevel level, BlockPos pos) {
+        return level.dimension().location() + "|" + pos.getX() + "|" + pos.getY() + "|" + pos.getZ();
+    }
+
     public boolean isRedstoneStopped() { return redstoneStop; }
     public String getOwnerUuid() { return ownerUuid; }
 
@@ -224,13 +250,17 @@ public final class HiveWorldState extends SavedData {
         ProtectionWard ward = new ProtectionWard(dimension, pos.getX(), pos.getY(), pos.getZ(),
                 owner.getStringUUID(), owner.getGameProfile().getName());
         protectionWards.put(key, ward);
+        rebuildProtectedChunks();
         setDirty();
         return true;
     }
 
     public void removeProtectionWard(ServerLevel level, BlockPos pos) {
         String key = wardKey(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ());
-        if (protectionWards.remove(key) != null) setDirty();
+        if (protectionWards.remove(key) != null) {
+            rebuildProtectedChunks();
+            setDirty();
+        }
     }
 
     public ProtectionWard getProtectionWard(ServerLevel level, BlockPos pos) {
@@ -244,17 +274,28 @@ public final class HiveWorldState extends SavedData {
 
     public int getProtectionWardCount() { return protectionWards.size(); }
 
+    private static String protectedChunkKey(String dimension, int chunkX, int chunkZ) {
+        return dimension + "|" + chunkX + "|" + chunkZ;
+    }
+
+    /** Rebuilds the compact coverage index; overlapping wards remain protected if one is removed. */
+    private void rebuildProtectedChunks() {
+        protectedChunks.clear();
+        for (ProtectionWard ward : protectionWards.values()) {
+            int centreX = ward.x() >> 4;
+            int centreZ = ward.z() >> 4;
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    protectedChunks.add(protectedChunkKey(ward.dimension(), centreX + dx, centreZ + dz));
+                }
+            }
+        }
+    }
+
     /** The ward protects the anchor's chunk and the eight chunks surrounding it. */
     public boolean isWardProtected(ServerLevel level, BlockPos pos) {
         String dimension = level.dimension().location().toString();
-        int chunkX = pos.getX() >> 4;
-        int chunkZ = pos.getZ() >> 4;
-        for (ProtectionWard ward : protectionWards.values()) {
-            if (!ward.dimension().equals(dimension)) continue;
-            if (Math.abs(chunkX - (ward.x() >> 4)) <= 1
-                    && Math.abs(chunkZ - (ward.z() >> 4)) <= 1) return true;
-        }
-        return false;
+        return protectedChunks.contains(protectedChunkKey(dimension, pos.getX() >> 4, pos.getZ() >> 4));
     }
 
     public boolean isProtected(ServerPlayer player) {

@@ -14,7 +14,7 @@ public final class HiveControlPortBlock extends Block {
         if (level instanceof ServerLevel serverLevel && !level.isClientSide()) {
             // Port signal is a separate persistent stop source. An unpowered port
             // must not silently clear an operator's /hive growth pause.
-            HiveWorldState.get(serverLevel).setRedstoneStop(level.hasNeighborSignal(pos));
+            HiveWorldState.get(serverLevel).setControlPortPower(serverLevel, pos, level.hasNeighborSignal(pos));
         }
     }
 
@@ -39,5 +39,15 @@ public final class HiveControlPortBlock extends Block {
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         syncPower(level, pos);
         level.scheduleTick(pos, this, 10);
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos,
+                         BlockState newState, boolean isMoving) {
+        if (!level.isClientSide && state.getBlock() != newState.getBlock()
+                && level instanceof ServerLevel serverLevel) {
+            HiveWorldState.get(serverLevel).removeControlPort(serverLevel, pos);
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 }

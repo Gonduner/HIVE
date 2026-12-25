@@ -122,6 +122,7 @@ public final class HiveMod {
         HiveEntities.ENTITY_TYPES.register(modEventBus);
         modEventBus.addListener(this::registerEntityAttributes);
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
+        NeoForge.EVENT_BUS.addListener(HiveNullfieldAnchorBlock::onPlayerBreak);
         NeoForge.EVENT_BUS.addListener(HiveWorldInfection::onServerTick);
         NeoForge.EVENT_BUS.addListener(HiveColonySiege::onServerTick);
         NeoForge.EVENT_BUS.addListener(HiveColonySiege::onLivingDeath);

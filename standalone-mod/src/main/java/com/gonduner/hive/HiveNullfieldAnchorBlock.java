@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
 /** A player-owned anchor protecting a 3x3 square of chunks from HIVE changes. */
 public final class HiveNullfieldAnchorBlock extends Block {
@@ -31,6 +32,25 @@ public final class HiveNullfieldAnchorBlock extends Block {
         }
         player.sendSystemMessage(Component.literal(
                 "Nullfield online. This anchor protects a 3x3 chunk area centred on its chunk."));
+    }
+
+    public static void onPlayerBreak(BlockEvent.BreakEvent event) {
+        if (!event.getState().is(HiveMod.HIVE_NULLFIELD_ANCHOR.get())) return;
+        if (!(event.getPlayer() instanceof ServerPlayer player)
+                || !(player.level() instanceof ServerLevel serverLevel)) {
+            event.setCanceled(true);
+            return;
+        }
+
+        HiveWorldState.ProtectionWard ward = HiveWorldState.get(serverLevel)
+                .getProtectionWard(serverLevel, event.getPos());
+        boolean owner = ward != null && ward.ownerUuid().equals(player.getStringUUID());
+        if (!owner && !player.hasPermissions(2)) {
+            event.setCanceled(true);
+            player.displayClientMessage(Component.literal(
+                    ward == null ? "This Nullfield Anchor has no valid owner record; only an operator can remove it."
+                            : "Only " + ward.ownerName() + " or a server operator can remove this Nullfield Anchor."), true);
+        }
     }
 
     @Override
