@@ -35,6 +35,12 @@ public final class HiveNestBlock extends Block {
         if (level.getEntitiesOfClass(HiveCrawlerEntity.class, territory).size()
                 >= HiveConfig.MAX_ORGANISMS_PER_NEST.get()) return;
 
+        // A second, wider cap prevents many nearby Nests from multiplying their
+        // individual quotas into an uncontrolled mob spike on a busy server.
+        AABB colonyArea = new AABB(pos).inflate(128.0D);
+        if (level.getEntitiesOfClass(HiveCrawlerEntity.class, colonyArea).size()
+                >= HiveConfig.MAX_ORGANISMS_PER_COLONY.get()) return;
+
         BlockPos spawnPos = pos.above();
         if (!level.hasChunkAt(spawnPos) || !level.getBlockState(spawnPos).isAir()
                 || !level.getFluidState(spawnPos).isEmpty()) return;

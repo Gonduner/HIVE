@@ -94,6 +94,10 @@ public final class HiveConfig {
             BUILDER.comment("Maximum living Crawlers and Brutes inside one Nest's local population area.")
                     .defineInRange("maxOrganismsPerNest", 3, 1, 20);
 
+    public static final ModConfigSpec.IntValue MAX_ORGANISMS_PER_COLONY =
+            BUILDER.comment("Maximum living HIVE organisms in one 128-block Nest colony control radius.")
+                    .defineInRange("maxOrganismsPerColony", 18, 3, 128);
+
     public static final ModConfigSpec.IntValue MAX_PROTECTION_WARDS =
             BUILDER.comment("Maximum number of Nullfield protection anchors recorded in one world.")
                     .defineInRange("maxProtectionWards", 256, 1, 2048);
