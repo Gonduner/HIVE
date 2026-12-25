@@ -21,7 +21,7 @@ Install the same JAR on the dedicated server and every client. Never install the
 
 HIVE now contains four infection strains: Biomass for organic terrain conversion, Core as the main growth anchor, Blight for anti-Spore pressure and Vein for common-stone infiltration. Core grows Brood Nests and Resonance Spires. Nests grow tendril cables and carapace ribs, can establish defensive Bastions and deploy Crawlers, Reapers, Brutes and Siege Breakers.
 
-The world seeder attempts one new seed per dimension every 2,400 ticks by default, at 32–64 blocks from online players, only in loaded chunks. The growth system has bounded sampling, a player-safe radius and curated conversion allowlists. It does not force-load chunks or convert ores, block entities, fluids, chests or machines.
+The world seeder attempts one new seed per dimension every 2,400 ticks by default, at 32–64 blocks from online players, only in loaded chunks. The growth system has bounded sampling, a player-safe radius, configurable per-Nest and per-colony organism caps, and curated conversion allowlists. It does not force-load chunks or convert ores, block entities, fluids, chests or machines.
 
 ## Player hostility and base protection
 

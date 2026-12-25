@@ -79,6 +79,7 @@ Start with default values. Important controls in `hive-server.toml`:
 | `colonyDomeConversions` | 6 | Maximum dome conversions per pass. |
 | `maxProtectionWards` | 256 | Maximum saved Nullfield Anchors. |
 | `maxOrganismsPerNest` | 3 | Local HIVE population cap around a Nest. |
+| `maxOrganismsPerColony` | 18 | Wider population cap within a 128-block colony control radius. |
 
 Lower chance denominators and shorter intervals mean faster activity. Increase denominators / intervals to reduce CPU usage. Higher sampling and more active blocks can increase tick time. HIVE does not force-load chunks, but loaded infected areas can still add random-tick and entity AI work.
 

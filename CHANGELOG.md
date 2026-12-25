@@ -24,6 +24,7 @@ This is the feature-complete standalone HIVE build, prepared for dedicated-serve
 
 ### Server readiness
 - Added missing Reaper loot table, HIVE Ichor item model/texture and Control Port recipe.
+- Added a wider configurable per-colony organism cap to reduce mob population spikes.
 - Added Gradle resource validation for all block/item/entity registrations, JSON resources, block recipes, loot tables and translations.
 - Reworked installation, dedicated-server deployment and acceptance-test documentation.
 - Updated mod version to 1.0.0-rc1.

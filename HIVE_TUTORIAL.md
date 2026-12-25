@@ -190,6 +190,8 @@ Important settings include:
 | `colonyDomeConversions` | `6` | Maximum recognised dome blocks converted per pass. |
 | `colonyReplacementPlayerBuffer` | `8` | Close-range buffer for one-for-one dome/remnant replacement. |
 | `maxProtectionWards` | `256` | Maximum recorded Nullfield Anchors in one world. |
+| `maxOrganismsPerNest` | `3` | Maximum HIVE organisms within a Nest's 72-block local territory. |
+| `maxOrganismsPerColony` | `18` | Wider cap on the number of HIVE organisms within 128 blocks of a Nest. |
 | `maxTrackedChunks` | `10000` | Maximum infection chunk coordinates stored. |
 | `maxSeededChunks` | `10000` | Maximum chunk coordinates remembered as checked for seeding. |
 

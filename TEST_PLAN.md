@@ -37,6 +37,7 @@ A successful CI build proves Java compilation, static content validation, JSON p
 - [ ] Confirm no ores, block entities, fluids, chests, machines or unknown mod blocks are converted.
 - [ ] Confirm Core can bud a Nest and Resonance Spire over time.
 - [ ] Confirm Nest can grow cable/carpace and Bastion structures.
+- [ ] Verify `maxOrganismsPerNest` and `maxOrganismsPerColony` limit population around dense Nest clusters.
 - [ ] Verify spires stop at the configured eight-segment hard cap.
 - [ ] Confirm no automatic spread or structure growth occurs inside a Nullfield ward.
 
