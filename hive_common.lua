@@ -4,7 +4,9 @@
 local C = require("hive_config")
 local H = {
     lastQueenAck = os.clock(),
-    lastHeartbeat = 0
+    lastHeartbeat = 0,
+    emergency = false,
+    roleChanged = false
 }
 
 local function safeString(value)
@@ -231,25 +233,31 @@ function H.processMessages(queenId)
                 if message.mode then H.setMode(message.mode) end
 
             elseif message.type == "HIVE_STOP" then
+                H.emergency = true
                 result = "STOP"
 
             elseif message.type == "ROLE_UPDATE" then
+                H.roleChanged = true
                 result = "ROLE_CHANGED"
 
             elseif message.type == "HIVE_MODE" then
                 if message.mode then H.setMode(message.mode) end
 
             elseif message.type == "HIVE_RESUME" then
+                H.emergency = false
                 H.lastQueenAck = os.clock()
             end
         end
     end
 
+    if H.emergency then return "STOP" end
+    if H.roleChanged then return "ROLE_CHANGED" end
     return result
 end
 
 function H.checkQueenLease()
-    return (os.clock() - H.lastQueenAck) <= C.heartbeat_timeout
+    return not H.emergency and
+        (os.clock() - H.lastQueenAck) <= C.heartbeat_timeout
 end
 
 function H.refuelFromInventory(target)
