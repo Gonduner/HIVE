@@ -4,6 +4,7 @@
 
 local C = require("hive_config")
 local Crypto = require("hive_crypto")
+local Raid = require("hive_raid")
 local DATA_FILE = "hive_memory.txt"
 
 local queenId = os.getComputerID()
@@ -306,23 +307,9 @@ local function playerScan()
     state.hostilePlayers = hostile
     state.playerScanStatus = "ONLINE"
 
-    local raidModeChanged = false
-    if state.raidArmed and #hostile > 0 and not state.emergencyStop then
-        if not state.raidModeActive then
-            state.preRaidMode = state.infectionMode
-            state.raidModeActive = true
-            raidModeChanged = true
-        end
-        if state.infectionMode ~= "OVERDRIVE" then
-            state.infectionMode = "OVERDRIVE"
-            raidModeChanged = true
-        end
-    elseif state.raidModeActive and #hostile == 0 then
-        state.raidModeActive = false
-        state.infectionMode = state.preRaidMode or C.infection.default_mode
-        state.preRaidMode = nil
-        raidModeChanged = true
-    end
+    local raidModeChanged = Raid.update(
+        state, #hostile, state.emergencyStop, C.infection.default_mode
+    )
 
     broadcast({
         type = "PLAYER_STATE",
@@ -649,17 +636,14 @@ local function processCommand(line)
     elseif command == "raid" then
         local action = string.lower(args[2] or "")
         if action == "arm" then
-            state.raidArmed = true
+            Raid.arm(state)
             state.lastEvent = "RAID_PROTOCOL_ARMED"
             saveState()
             print("RAID protocol ARMED. Detected non-owner players will trigger OVERDRIVE.")
             print("Owner UUID protection and Worker proximity exclusion remain active.")
         elseif action == "disarm" then
-            state.raidArmed = false
-            if state.raidModeActive then
-                state.raidModeActive = false
-                state.infectionMode = state.preRaidMode or C.infection.default_mode
-                state.preRaidMode = nil
+            local modeChanged = Raid.disarm(state, C.infection.default_mode)
+            if modeChanged then
                 broadcast({
                     type = "HIVE_MODE",
                     version = C.version,
