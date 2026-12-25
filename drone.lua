@@ -1,10 +1,10 @@
 -- HIVE DRONE SUPERVISOR
--- Registers this turtle, receives a role, and launches that role program.
+-- Release 3.0.0: persistent join/rejoin, role launching, and emergency safe hold.
 
 local C = require("hive_config")
 
 if not turtle then
-    printError("HIVE drone program must run on a turtle.")
+    printError("HIVE drone supervisor must run on a turtle.")
     return
 end
 
@@ -20,26 +20,90 @@ peripheral.find("modem", rednet.open)
 
 if not rednet.isOpen() then
     printError("HIVE: No wireless modem is open.")
-    print("Install a wireless modem upgrade.")
+    print("Install a wireless modem upgrade, then run drone again.")
     return
 end
 
-term.clear()
-term.setCursorPos(1, 1)
-print("HIVE DRONE STARTING")
-print("ID: " .. tostring(id))
-print("Label: " .. label)
+local function saveMode(mode)
+    if type(mode) ~= "string" or not C.infection.modes[mode] then return end
+    local handle = fs.open("hive_mode.txt", "w")
+    if handle then
+        handle.write(textutils.serialize({ mode = mode }))
+        handle.close()
+    end
+end
 
-while true do
+local function sendJoin()
     rednet.broadcast({
         type = "JOIN",
         version = C.version,
+        release = C.release,
         label = label,
         device = "TURTLE",
         fuel = turtle.getFuelLevel()
     }, C.protocol)
+end
 
-    print("Searching for Queen...")
+local function show(message, role)
+    term.setBackgroundColor(colors.black)
+    term.setTextColor(colors.white)
+    term.clear()
+    term.setCursorPos(1, 1)
+    print("========== HIVE DRONE ==========")
+    print("Release: " .. C.release)
+    print("ID: " .. tostring(id))
+    print("Label: " .. label)
+    print("Role: " .. tostring(role or "UNASSIGNED"))
+    print("Fuel: " .. tostring(turtle.getFuelLevel()))
+    print("--------------------------------")
+    print(message or "Waiting for Queen.")
+    print("Ctrl+T stops this program.")
+end
+
+local function safeHold(queenId, role)
+    show("EMERGENCY SAFE HOLD - waiting for Queen resume.", role)
+    local nextHeartbeat = 0
+
+    while true do
+        if os.clock() >= nextHeartbeat then
+            rednet.send(queenId, {
+                type = "HEARTBEAT",
+                version = C.version,
+                release = C.release,
+                label = label,
+                device = "TURTLE",
+                role = role,
+                task = "EMERGENCY_SAFE_HOLD",
+                fuel = turtle.getFuelLevel()
+            }, C.protocol)
+            nextHeartbeat = os.clock() + 5
+        end
+
+        local sender, message = rednet.receive(C.protocol, 2)
+
+        if sender == queenId and type(message) == "table"
+            and message.version == C.version then
+
+            if message.type == "HIVE_RESUME" then
+                show("Emergency latch cleared. Re-registering.", role)
+                return
+
+            elseif message.type == "WELCOME" and message.emergencyStop == false then
+                if message.mode then saveMode(message.mode) end
+                show("Emergency latch cleared. Re-registering.", message.role)
+                return
+
+            elseif message.type == "HIVE_STOP" then
+                -- Remain in the latched safe state.
+            end
+        end
+    end
+end
+
+show("Searching for HIVE QUEEN...", "UNASSIGNED")
+
+while true do
+    sendJoin()
 
     local sender, message = rednet.receive(C.protocol, 5)
 
@@ -48,28 +112,37 @@ while true do
         and message.version == C.version
         and message.queenId == sender then
 
-        local role = message.role or "WORKER"
+        local role = string.upper(tostring(message.role or "WORKER"))
         local roleFile = string.lower(role) .. ".lua"
 
-        print("Queen connected: " .. tostring(sender))
-        print("Assigned role: " .. role)
+        if message.mode then saveMode(message.mode) end
 
-        if not fs.exists(roleFile) then
-            printError("Missing role file: " .. roleFile)
-            print("Download the role program from the HIVE repository.")
-            return
+        if message.emergencyStop then
+            safeHold(sender, role)
+        else
+            if not C.valid_roles[role] then
+                show("Queen sent an unknown role: " .. role, role)
+                sleep(5)
+            elseif not fs.exists(roleFile) then
+                show("Missing role file: " .. roleFile, role)
+                sleep(5)
+            else
+                show("Connected to Queen ID " .. tostring(sender) ..
+                    ". Starting " .. role .. ".", role)
+                sleep(1)
+
+                local ok, err = pcall(shell.run, roleFile, tostring(sender))
+
+                if not ok then
+                    printError("HIVE role crashed: " .. tostring(err))
+                end
+
+                show("Role ended. Re-registering with Queen.", role)
+                sleep(2)
+            end
         end
-
+    else
+        show("Queen not responding. Retrying in 5 seconds.", "UNASSIGNED")
         sleep(1)
-        local ok, err = shell.run(roleFile, tostring(sender))
-
-        if not ok then
-            printError("Role program stopped: " .. tostring(err))
-            print("Fix the error, then run drone again.")
-            return
-        end
-
-        print("Role program ended.")
-        return
     end
 end
