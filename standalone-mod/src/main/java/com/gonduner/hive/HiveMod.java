@@ -109,6 +109,7 @@ public final class HiveMod {
     private void registerEntityAttributes(EntityAttributeCreationEvent event) {
         event.put(HiveEntities.HIVE_CRAWLER.get(), HiveCrawlerEntity.createAttributes().build());
         event.put(HiveEntities.HIVE_BRUTE.get(), HiveBruteEntity.createBruteAttributes().build());
+        event.put(HiveEntities.HIVE_REAPER.get(), HiveReaperEntity.createReaperAttributes().build());
     }
 
     private void registerCommands(RegisterCommandsEvent event) {
@@ -162,6 +163,20 @@ public final class HiveMod {
                             boolean added = level.addFreshEntity(crawler);
                             if (added) {
                                 source.sendSuccess(() -> Component.literal("HIVE crawler spawned."), true);
+                                return 1;
+                            }
+                            return 0;
+                        }))
+                        .then(Commands.literal("reaper").executes(context -> {
+                            var source = context.getSource();
+                            ServerLevel level = source.getLevel();
+                            BlockPos spawnPos = BlockPos.containing(source.getPosition()).above();
+                            HiveReaperEntity reaper = HiveEntities.HIVE_REAPER.get().create(level);
+                            if (reaper == null || !level.getBlockState(spawnPos).isAir()) return 0;
+                            reaper.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
+                            boolean added = level.addFreshEntity(reaper);
+                            if (added) {
+                                source.sendSuccess(() -> Component.literal("HIVE Reaper spawned."), true);
                                 return 1;
                             }
                             return 0;
