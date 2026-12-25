@@ -19,6 +19,7 @@ This is a controlled colony prototype, not yet an unlimited world-consuming syst
 - worker.lua — growing bounded Spore/mycelium/sculk cleanup patrol with return-to-base.
 - builder.lua — builds a small three-sided shelter with a roof.
 - supplier.lua — moves fuel from a source chest to an output chest without moving.
+- installer.lua — downloads the correct files for a Queen or drone.
 
 ## Role assignment
 
@@ -67,7 +68,7 @@ The Worker checks that a standard chest, trapped chest, or barrel is present bef
 
 - Place the Builder at an open, flat build site.
 - Load at least 7 blocks matching the approved build list in hive_config.lua.
-- Keep the left, back, and right sides clear at ground level and at the upper level.
+- Keep the front, left, back, and right sides clear at ground level and upper level.
 - Keep the space above the turtle clear.
 - The Builder makes one starter shelter and then remains on standby.
 
@@ -75,41 +76,45 @@ The Worker checks that a standard chest, trapped chest, or barrel is present bef
 
 CC:Tweaked HTTP must be enabled and raw.githubusercontent.com allowed in the server configuration.
 
+First, download the installer on each computer:
+
+    wget https://raw.githubusercontent.com/Gonduner/HIVE/main/installer.lua installer.lua
+
 ### Queen computer
 
-Download:
+Run:
 
-- wget https://raw.githubusercontent.com/Gonduner/HIVE/main/hive_config.lua hive_config.lua
-- wget https://raw.githubusercontent.com/Gonduner/HIVE/main/queen.lua queen.lua
+    installer queen
 
-Then run: queen
+Then run:
+
+    queen
 
 ### Every turtle
 
-Download:
+Run:
 
-- wget https://raw.githubusercontent.com/Gonduner/HIVE/main/hive_config.lua hive_config.lua
-- wget https://raw.githubusercontent.com/Gonduner/HIVE/main/hive_common.lua hive_common.lua
-- wget https://raw.githubusercontent.com/Gonduner/HIVE/main/drone.lua drone.lua
-- wget https://raw.githubusercontent.com/Gonduner/HIVE/main/worker.lua worker.lua
-- wget https://raw.githubusercontent.com/Gonduner/HIVE/main/builder.lua builder.lua
-- wget https://raw.githubusercontent.com/Gonduner/HIVE/main/supplier.lua supplier.lua
+    installer drone
 
-Then run: drone
+Then run:
+
+    drone
 
 Stop the old Phase 1 scripts with Ctrl+T before updating them. Update the Queen and all turtles to the same release; Phase 2 version 2 devices do not communicate with Phase 1 version 1 scripts.
 
 ## Test order
 
 1. Stop the old Phase 1 Queen and drone programs.
-2. Update the Queen and the first turtle with every required Phase 2 file.
-3. Restart the Queen, then run drone on the first turtle.
-4. Confirm the Queen assigns the first turtle WORKER.
-5. Set up the rear fuel chest and left material chest exactly as described.
-6. Stock the Supplier's input chest with coal and place a Supplier turtle between the input/output chests to automate the fuel relay.
-7. Test the Worker in a flat, disposable 6-by-4 area before allowing it to expand.
-8. Add a second wireless turtle and load it with 7 approved building blocks to test BUILDER.
-9. Add a third turtle to test SUPPLIER.
+2. Download installer.lua on the Queen and first turtle.
+3. Run installer queen on the Queen.
+4. Run installer drone on the first turtle.
+5. Restart the Queen, then run drone on the first turtle.
+6. Confirm the Queen assigns the first turtle WORKER.
+7. Set up the rear fuel chest and left material chest exactly as described.
+8. Test the Worker in a flat, disposable 6-by-4 area before allowing it to expand.
+9. Stock the Supplier's input chest with coal and place a Supplier turtle between the input/output chests to automate the fuel relay.
+10. Add a second wireless turtle and load it with 7 approved building blocks to test BUILDER.
+11. Add a third turtle to test SUPPLIER.
 
 ## Not included yet
 
