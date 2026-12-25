@@ -1,0 +1,80 @@
+# HIVE 3.0.0-rc1 – Required test plan
+
+Do not deploy to a valuable survival world until these tests pass in a backup or disposable copy of the exact 1.21.1 modpack.
+
+## Stage A – installation and cryptography
+
+- [ ] Install the Queen with installer queen.
+- [ ] Create a unique 32+ character pairing key.
+- [ ] Install one turtle with installer drone and enter the same key.
+- [ ] Run doctor on both devices.
+- [ ] Confirm missing key or incorrect key prevents communication.
+- [ ] Confirm the public repository contains no hive_secret.txt.
+- [ ] Confirm GitHub Actions Lua 5.2 syntax and crypto tests pass.
+
+## Stage B – network and role registration
+
+- [ ] Start Queen; verify network online.
+- [ ] Start one turtle; verify it is assigned WORKER.
+- [ ] Add a second turtle; verify BUILDER.
+- [ ] Add a third turtle; verify SUPPLIER.
+- [ ] Add a fourth turtle; verify SOLDIER.
+- [ ] Reboot Queen and verify drones re-register.
+- [ ] Reboot a turtle and verify it re-registers with its saved ID/role.
+- [ ] Change a role using role <id> <role> and verify the drone exits its old role and launches the new one.
+
+## Stage C – owner whitelist and player detection
+
+- [ ] Connect Player Detector to Queen.
+- [ ] Bring the owner online and run owner <username>.
+- [ ] Run players; verify exactly one owner UUID is marked protected.
+- [ ] Have a second test player join; verify it is listed as hostile only if its UUID resolves.
+- [ ] Change the owner's username (if possible) and confirm UUID matching still protects the same account.
+- [ ] Test detector range and cross-dimensional settings; verify players outside detector visibility are not silently assumed to be scanned.
+
+## Stage D – Worker in BIOMASS mode
+
+- [ ] Keep mode at BIOMASS.
+- [ ] Give Worker a stack of black HIVE palette blocks.
+- [ ] Put material chest directly left and fuel chest directly behind.
+- [ ] In a disposable patch, place a single known Spore biomass block in front.
+- [ ] Confirm the Worker replaces it with a black HIVE palette block.
+- [ ] Test minecraft:mycelium and sculk targets separately.
+- [ ] Test regions_unexplored:sandy_grass; confirm it clears as vegetation, not infection.
+- [ ] Place a protected unknown block ahead; confirm Worker stops that sector instead of digging it.
+- [ ] Confirm it returns to base, unloads salvage, preserves palette/tool/fuel, and saves worker_stats.txt.
+- [ ] Confirm the next run advances to a new spiral sector after a completed sector.
+- [ ] Confirm a blocked sector is recorded and the Worker does not repeatedly wander indefinitely.
+
+## Stage E – emergency shutdown
+
+- [ ] While Worker is patrolling, run shutdown on Queen.
+- [ ] Confirm Worker stops digging and freezes in place at its next control check.
+- [ ] Confirm Builder stops placing blocks.
+- [ ] Confirm Supplier stops moving inventory.
+- [ ] Confirm Soldier stops its monitoring role.
+- [ ] Reboot a drone while emergency is latched; confirm it enters safe hold.
+- [ ] Run resume; confirm drones re-register and restart assigned roles.
+- [ ] Disconnect Queen or take it out of range; confirm mobile roles stop when the heartbeat lease expires.
+
+## Stage F – Builder and Supplier
+
+- [ ] Give Builder at least seven approved dark blocks and place it at an open build site.
+- [ ] Confirm it builds the relay node without trapping itself.
+- [ ] Place Supplier between a fuel input chest and output chest.
+- [ ] Put only coal/charcoal in input; confirm output receives fuel.
+- [ ] Put a non-fuel item in Supplier input in a disposable test and verify it is not transferred as fuel.
+
+## Stage G – WORLD mode and backup
+
+- [ ] Only after BIOMASS mode tests pass, take a second world backup.
+- [ ] Run mode world confirm in the disposable test area.
+- [ ] Confirm only the configured natural-terrain allowlist is replaced.
+- [ ] Confirm stone, ore, chests, machines, unknown blocks and structures remain protected.
+- [ ] Run mode off; confirm infection conversion stops.
+
+## Acceptance
+
+HIVE may be considered suitable for a small private-server trial only after all applicable tests pass, especially owner identification, emergency shutdown, Worker return/unload, and recovery after a Queen reboot.
+
+A successful syntax/crypto CI run is not proof of correct Minecraft behaviour. Re-run the in-game tests after changing the modpack, peripheral setup, block allowlist or scripts.
