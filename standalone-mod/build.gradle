@@ -91,11 +91,11 @@ tasks.register('decodeHiveTextures') {
                         if (seam) { r = 58 + noise; g = 9 + noise / 3; b = 13 + noise / 2 }
                         else { r = 13 + noise; g = 14 + noise; b = 18 + noise }
                     }
-                    if (style == 'crawler' || style == 'brute') {
+                    if (style == 'crawler' || style == 'brute' || style == 'reaper') {
                         boolean eye = ((x == 7 || x == 12) && y >= 4 && y <= 7) || (style == 'brute' && (x == 49 || x == 54) && y >= 4 && y <= 8)
-                        boolean stripe = y == 15 || y == 16 || (x + y) % (style == 'brute' ? 13 : 19) == 0
-                        if (eye) { r = 255; g = 20; b = 8 }
-                        else if (stripe) { r = style == 'brute' ? 175 : 130; g = 10; b = 17 }
+                        boolean stripe = y == 15 || y == 16 || (x + y) % (style == 'brute' ? 13 : (style == 'reaper' ? 9 : 19)) == 0
+                        if (eye) { r = 255; g = style == 'reaper' ? 55 : 20; b = 8 }
+                        else if (stripe) { r = style == 'brute' ? 175 : (style == 'reaper' ? 220 : 130); g = 10; b = 17 }
                         else { r = 12 + noise; g = 10 + noise / 2; b = 14 + noise / 2 }
                     }
                     int argb = (255 << 24) | (Math.min(255, r) << 16) | (Math.min(255, g) << 8) | Math.min(255, b)
@@ -112,6 +112,7 @@ tasks.register('decodeHiveTextures') {
         writePattern(new File(blockTextureDir, "hive_carapace.png"), 16, 16, "carapace")
         writePattern(new File(entityTextureDir, "hive_crawler.png"), 64, 32, "crawler")
         writePattern(new File(entityTextureDir, "hive_brute.png"), 64, 32, "brute")
+        writePattern(new File(entityTextureDir, "hive_reaper.png"), 64, 32, "reaper")
     }
 }
 
