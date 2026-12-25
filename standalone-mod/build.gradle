@@ -220,21 +220,21 @@ tasks.register('validateHiveContent') {
             ].each { relative ->
                 if (!new File(resources, relative).isFile()) errors << "Missing resource: ${relative}"
             }
-            if (!lang.containsKey("block.hive.${id}")) errors << "Missing translation: block.hive.${id}"
+            if (!lang.containsKey("block.hive.${id}".toString())) errors << "Missing translation: block.hive.${id}"
         }
 
         itemIds.findAll { !blockIds.contains(it) }.each { id ->
             if (!new File(resources, "assets/hive/models/item/${id}.json").isFile()) {
                 errors << "Missing item model: assets/hive/models/item/${id}.json"
             }
-            if (!lang.containsKey("item.hive.${id}")) errors << "Missing translation: item.hive.${id}"
+            if (!lang.containsKey("item.hive.${id}".toString())) errors << "Missing translation: item.hive.${id}"
         }
 
         entityIds.each { id ->
             if (!new File(resources, "data/hive/loot_table/entities/${id}.json").isFile()) {
                 errors << "Missing entity loot table: data/hive/loot_table/entities/${id}.json"
             }
-            if (!lang.containsKey("entity.hive.${id}")) errors << "Missing translation: entity.hive.${id}"
+            if (!lang.containsKey("entity.hive.${id}".toString())) errors << "Missing translation: entity.hive.${id}"
         }
 
         fileTree(resources).matching { include '**/*.json' }.files.each { jsonFile ->
