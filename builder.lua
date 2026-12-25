@@ -1,6 +1,5 @@
 -- HIVE BUILDER
--- Builds one compact three-sided, two-block-high shelter with a roof.
--- Requires 8 approved building blocks and a clear build site.
+-- Builds one compact starter shelter: three lower walls, three upper walls, and a roof.
 
 local C = require("hive_config")
 local H = require("hive_common")
@@ -18,38 +17,11 @@ if not H.openNetwork() then
     return
 end
 
-local nextHeartbeat = 0
-local function heartbeat(task)
-    if os.clock() >= nextHeartbeat then
-        H.sendHeartbeat(queenId, role, task)
-        nextHeartbeat = os.clock() + C.heartbeat_interval
-    end
-end
-
-local function containerSupply()
-    -- Supply chest may be beside the Builder on its left.
-    turtle.turnLeft()
-    local exists, block = turtle.inspect()
-    if exists and block and H.isContainer(block.name) then
-        for _ = 1, 4 do
-            if H.countBuildBlocks() >= 8 then break end
-            local empty = H.findEmptySlot()
-            if not empty then break end
-            turtle.select(empty)
-            if not turtle.suck(16) then break end
-        end
-    end
-    turtle.turnRight()
-end
-
-local function clearDirectionsAtCurrentHeight()
-    for direction = 1, 3 do
-        turtle.turnRight()
-        local blocked = turtle.detect()
-        turtle.turnLeft()
-        if blocked then return false end
-    end
-    return true
+local function directionClear(turns)
+    for _ = 1, turns do turtle.turnRight() end
+    local blocked = turtle.detect()
+    for _ = 1, turns do turtle.turnLeft() end
+    return not blocked
 end
 
 local function placeDirection(turns)
@@ -60,18 +32,22 @@ local function placeDirection(turns)
 end
 
 local function buildShelter()
-    containerSupply()
-
-    if H.countBuildBlocks() < 8 then
-        H.report(queenId, "BUILDER_NEEDS_BLOCKS", {
-            available = H.countBuildBlocks(),
-            required = 8
-        })
-        return false, "Need 8 approved building blocks."
+    local fuel = turtle.getFuelLevel()
+    if fuel ~= "unlimited" and fuel < 3 then
+        H.report(queenId, "BUILDER_NEEDS_FUEL", { fuel = fuel, required = 3 })
+        return false, "Need at least 3 fuel for up, down, and exit movements."
     end
 
-    -- Check lower-level wall positions before placing anything.
-    if not clearDirectionsAtCurrentHeight() then
+    if H.countBuildBlocks() < 7 then
+        H.report(queenId, "BUILDER_NEEDS_BLOCKS", {
+            available = H.countBuildBlocks(),
+            required = 7
+        })
+        return false, "Load at least 7 approved building blocks into this turtle."
+    end
+
+    -- The front is the entrance. The other three lower wall positions must be clear.
+    if not directionClear(1) or not directionClear(2) or not directionClear(3) then
         return false, "Build site obstructed at ground level."
     end
 
@@ -80,17 +56,12 @@ local function buildShelter()
     end
 
     if not turtle.up() then
-        return false, "Cannot move up to inspect/build the upper level."
+        return false, "Cannot move up to inspect the upper level."
     end
 
-    -- Check all four upper wall positions and roof position.
-    local upperClear = clearDirectionsAtCurrentHeight()
-    if upperClear then
-        turtle.turnRight()
-        local backBlocked = turtle.detect()
-        turtle.turnLeft()
-        upperClear = not backBlocked and not turtle.detectUp()
-    end
+    -- Leave the front open at both levels so the turtle can exit safely.
+    local upperClear = directionClear(1) and directionClear(2)
+        and directionClear(3) and not turtle.detectUp()
 
     turtle.down()
 
@@ -98,38 +69,28 @@ local function buildShelter()
         return false, "Upper build space obstructed; nothing was placed."
     end
 
-    -- Lower walls: left, back, right. The front remains an entrance.
-    local lowerResults = {
-        placeDirection(3),
-        placeDirection(2),
-        placeDirection(1)
-    }
+    -- Lower walls: left, back, right.
+    local lowerA = placeDirection(3)
+    local lowerB = placeDirection(2)
+    local lowerC = placeDirection(1)
 
     if not turtle.up() then
         return false, "Could not reach upper building level."
     end
 
-    -- Upper ring: all four sides, followed by a roof block.
-    local upperResults = {
-        placeDirection(0),
-        placeDirection(1),
-        placeDirection(2),
-        placeDirection(3)
-    }
-
+    -- Upper walls: left, back, right. The front remains a two-block-high entrance.
+    local upperA = placeDirection(3)
+    local upperB = placeDirection(2)
+    local upperC = placeDirection(1)
     local roofPlaced = H.placeBuildBlock("up")
+
     turtle.down()
 
     local placed = 0
-    for _, result in ipairs(lowerResults) do
+    for _, result in ipairs({lowerA, lowerB, lowerC, upperA, upperB, upperC, roofPlaced}) do
         if result then placed = placed + 1 end
     end
-    for _, result in ipairs(upperResults) do
-        if result then placed = placed + 1 end
-    end
-    if roofPlaced then placed = placed + 1 end
 
-    -- Leave through the one-block-high entrance.
     local exited = turtle.forward()
 
     H.report(queenId, "BUILD_COMPLETE", {
@@ -138,7 +99,7 @@ local function buildShelter()
         exited = exited
     })
 
-    return true, "Shelter placed: " .. tostring(placed) .. " blocks."
+    return true, "Starter shelter placed: " .. tostring(placed) .. " blocks."
 end
 
 term.clear()
@@ -149,7 +110,8 @@ local ok, result = buildShelter()
 print(result)
 
 while true do
-    heartbeat(ok and "SHELTER_COMPLETE / STANDBY" or "WAITING_FOR_BUILD_SITE_OR_BLOCKS")
+    H.sendHeartbeat(queenId, role, ok and "SHELTER_COMPLETE / STANDBY"
+        or "WAITING_FOR_BUILD_SITE_OR_BLOCKS")
 
     local sender, message = rednet.receive(C.protocol, 1)
     if sender == queenId and type(message) == "table"
