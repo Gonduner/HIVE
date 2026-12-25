@@ -74,6 +74,7 @@ tasks.register('decodeHiveTextures') {
                     int b = 10 + noise / 4
                     boolean vein = ((x * 3 + y * 5 + (x * y) % 7) % 17) < 2
                     if (style == 'blight' && vein) { r = 105 + noise * 3; g = 12 + noise / 2; b = 32 + noise }
+                    if (style == 'vein' && vein) { r = 92 + noise * 3; g = 12 + noise / 2; b = 24 + noise }
                     if (style == 'cable') {
                         boolean stripe = (x + y * 2) % 7 < 2
                         if (stripe) { r = 108 + noise * 2; g = 14; b = 20 + noise }
@@ -105,6 +106,7 @@ tasks.register('decodeHiveTextures') {
         }
 
         writePattern(new File(blockTextureDir, "hive_blight.png"), 16, 16, "blight")
+        writePattern(new File(blockTextureDir, "hive_vein.png"), 16, 16, "vein")
         writePattern(new File(blockTextureDir, "hive_cable.png"), 16, 16, "cable")
         writePattern(new File(blockTextureDir, "hive_nest.png"), 16, 16, "nest")
         writePattern(new File(blockTextureDir, "hive_carapace.png"), 16, 16, "carapace")
