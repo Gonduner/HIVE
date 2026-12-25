@@ -33,7 +33,7 @@ This is not yet a completely self-sustaining or fully autonomous infection.
 - HIVE does not mine its own coal, craft replacement blocks, manufacture turtles, or replicate itself yet. Fuel and black palette blocks must be supplied.
 - The Supplier only transfers approved fuel items between two chests. It is not a fuel generator.
 - The Builder currently makes a small starter relay node, not a complete megastructure or cable network.
-- The Worker uses local relative movement and a recorded return path, not GPS/world mapping. Obstacles outside the allowlist stop a sector; complex caves, cliffs, fluids and moving ships are not safe test terrain.
+- Worker sector navigation is still local relative movement with a recorded return path, not GPS/world-coordinate mapping. GPS is used only for the owner-proximity check. Obstacles outside the allowlist stop a sector; complex caves, cliffs, fluids and moving ships are not safe test terrain.
 - WORLD mode replaces only listed dirt/sand/gravel/clay-like blocks. It intentionally does not mine stone, ores, containers, machines, chests or unknown blocks.
 - Player detection is only as complete as the Advanced Peripherals Player Detector configuration and its range. Do not treat a detector that cannot see a player as proof that no player is nearby.
 
