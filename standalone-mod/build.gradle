@@ -98,6 +98,15 @@ tasks.register('decodeHiveTextures') {
                         else if (stripe) { r = style == 'brute' ? 175 : (style == 'reaper' ? 220 : 130); g = 10; b = 17 }
                         else { r = 12 + noise; g = 10 + noise / 2; b = 14 + noise / 2 }
                     }
+                    if (style == 'siegebreaker') {
+                        boolean coreGlow = x >= 27 && x <= 37 && y >= 10 && y <= 22
+                        boolean cable = (x + y * 3) % 11 < 2
+                        boolean armourPlate = (x / 8 + y / 6) % 2 == 0
+                        if (coreGlow) { r = 255; g = 28 + noise; b = 5 }
+                        else if (cable) { r = 125 + noise * 2; g = 8; b = 14 }
+                        else if (armourPlate) { r = 28 + noise; g = 12 + noise / 3; b = 16 + noise / 3 }
+                        else { r = 7 + noise / 3; g = 8 + noise / 3; b = 11 + noise / 3 }
+                    }
                     int argb = (255 << 24) | (Math.min(255, r) << 16) | (Math.min(255, g) << 8) | Math.min(255, b)
                     image.setRGB(x, y, argb)
                 }
@@ -113,6 +122,7 @@ tasks.register('decodeHiveTextures') {
         writePattern(new File(entityTextureDir, "hive_crawler.png"), 64, 32, "crawler")
         writePattern(new File(entityTextureDir, "hive_brute.png"), 64, 32, "brute")
         writePattern(new File(entityTextureDir, "hive_reaper.png"), 64, 32, "reaper")
+        writePattern(new File(entityTextureDir, "hive_siegebreaker.png"), 64, 32, "siegebreaker")
     }
 }
 

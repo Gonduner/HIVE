@@ -29,7 +29,9 @@ public final class HiveNestBlock extends Block {
                 || !level.getFluidState(spawnPos).isEmpty()) return;
 
         HiveCrawlerEntity organism;
-        if (random.nextInt(HiveConfig.REAPER_CHANCE.get()) == 0) {
+        if (random.nextInt(HiveConfig.SIEGEBREAKER_CHANCE.get()) == 0) {
+            organism = HiveEntities.HIVE_SIEGEBREAKER.get().create(level);
+        } else if (random.nextInt(HiveConfig.REAPER_CHANCE.get()) == 0) {
             organism = HiveEntities.HIVE_REAPER.get().create(level);
         } else if (random.nextInt(HiveConfig.BRUTE_CHANCE.get()) == 0) {
             organism = HiveEntities.HIVE_BRUTE.get().create(level);

@@ -32,6 +32,13 @@ public final class HiveEntities {
                             .clientTrackingRange(10)
                             .build("hive:hive_reaper"));
 
+    public static final Supplier<EntityType<HiveSiegebreakerEntity>> HIVE_SIEGEBREAKER =
+            ENTITY_TYPES.register("hive_siegebreaker", () ->
+                    EntityType.Builder.of(HiveSiegebreakerEntity::new, MobCategory.MONSTER)
+                            .sized(1.30F, 1.35F)
+                            .clientTrackingRange(12)
+                            .build("hive:hive_siegebreaker"));
+
     private HiveEntities() {
     }
 }

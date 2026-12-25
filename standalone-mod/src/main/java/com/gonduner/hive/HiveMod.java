@@ -110,6 +110,8 @@ public final class HiveMod {
         event.put(HiveEntities.HIVE_CRAWLER.get(), HiveCrawlerEntity.createAttributes().build());
         event.put(HiveEntities.HIVE_BRUTE.get(), HiveBruteEntity.createBruteAttributes().build());
         event.put(HiveEntities.HIVE_REAPER.get(), HiveReaperEntity.createReaperAttributes().build());
+        event.put(HiveEntities.HIVE_SIEGEBREAKER.get(),
+                HiveSiegebreakerEntity.createSiegebreakerAttributes().build());
     }
 
     private void registerCommands(RegisterCommandsEvent event) {
@@ -181,6 +183,20 @@ public final class HiveMod {
                             }
                             return 0;
                         }))
+                        .then(Commands.literal("siegebreaker").executes(context -> {
+                            var source = context.getSource();
+                            ServerLevel level = source.getLevel();
+                            BlockPos spawnPos = BlockPos.containing(source.getPosition()).above();
+                            HiveSiegebreakerEntity breaker = HiveEntities.HIVE_SIEGEBREAKER.get().create(level);
+                            if (breaker == null || !level.getBlockState(spawnPos).isAir()) return 0;
+                            breaker.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D, 0.0F, 0.0F);
+                            boolean added = level.addFreshEntity(breaker);
+                            if (added) {
+                                source.sendSuccess(() -> Component.literal("HIVE Siege Breaker spawned."), true);
+                                return 1;
+                            }
+                            return 0;
+                        }))
                         .then(Commands.literal("brute").executes(context -> {
                             var source = context.getSource();
                             ServerLevel level = source.getLevel();
@@ -239,7 +255,7 @@ public final class HiveMod {
                         }))
                         .then(Commands.literal("list").executes(context -> {
                             context.getSource().sendSuccess(() -> Component.literal(
-                                    "Strains: BIOMASS, CORE, BLIGHT and VEIN; structures: CABLE, NEST and CARAPACE. Organisms: CRAWLER and BRUTE."),
+                                    "Strains: BIOMASS, CORE, BLIGHT and VEIN; structures: CABLE, NEST and CARAPACE. Organisms: CRAWLER, REAPER, BRUTE and SIEGEBREAKER."),
                                     false);
                             return 1;
                         }))));

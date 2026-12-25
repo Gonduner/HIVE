@@ -20,5 +20,6 @@ public final class HiveClientEvents {
         event.registerEntityRenderer(HiveEntities.HIVE_CRAWLER.get(), HiveCrawlerRenderer::new);
         event.registerEntityRenderer(HiveEntities.HIVE_BRUTE.get(), HiveBruteRenderer::new);
         event.registerEntityRenderer(HiveEntities.HIVE_REAPER.get(), HiveReaperRenderer::new);
+        event.registerEntityRenderer(HiveEntities.HIVE_SIEGEBREAKER.get(), HiveSiegebreakerRenderer::new);
     }
 }
