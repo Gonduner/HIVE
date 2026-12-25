@@ -5,7 +5,7 @@
 
 local C = {}
 
-C.release = "3.0.0"
+C.release = "3.0.0-rc1"
 C.protocol = "HIVE_ORGANISM_V3"
 C.version = 3
 
