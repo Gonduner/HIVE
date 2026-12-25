@@ -254,8 +254,12 @@ local function playerScan()
 
         if type(name) == "string" then
             local details = type(value) == "table" and value or nil
-            if not details or not details.uuid then
-                details = getPlayerInfo(detector, name)
+            if not details or not details.uuid
+                or type(details.x) ~= "number"
+                or type(details.y) ~= "number"
+                or type(details.z) ~= "number" then
+                local resolved = getPlayerInfo(detector, name)
+                if resolved then details = resolved end
             end
 
             local uuid = details and details.uuid or nil
