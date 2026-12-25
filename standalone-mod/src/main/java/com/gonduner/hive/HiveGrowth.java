@@ -63,6 +63,12 @@ final class HiveGrowth {
     private HiveGrowth() {
     }
 
+    static boolean isSporeMob(Mob mob) {
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        return id != null && id.getNamespace().equals("spore")
+                && mob.isAlive() && mob.getType().getCategory() == MobCategory.MONSTER;
+    }
+
     static boolean isNaturalSeedTarget(BlockState state) {
         return !state.isAir() && state.getFluidState().isEmpty()
                 && NATURAL_TARGETS.contains(state.getBlock());
@@ -242,6 +248,21 @@ final class HiveGrowth {
 
         if (level.setBlockAndUpdate(nestPos, HiveMod.HIVE_NEST.get().defaultBlockState())) {
             HiveWorldState.get(level).recordChunk(level, nestPos);
+        }
+    }
+
+    static void pulseSporeHostiles(ServerLevel level, BlockPos source, float damage,
+                                   int radius, int witherTicks) {
+        if (!isGrowthEnabled(level) || damage <= 0.0F || radius < 1) return;
+        AABB area = new AABB(source).inflate(radius);
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, area)) {
+            if (!isSporeMob(mob)) continue;
+            double dx = mob.getX() - (source.getX() + 0.5D);
+            double dy = mob.getY() - (source.getY() + 0.5D);
+            double dz = mob.getZ() - (source.getZ() + 0.5D);
+            if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
+            mob.hurt(level.damageSources().magic(), damage);
+            if (mob.isAlive()) mob.addEffect(new MobEffectInstance(MobEffects.WITHER, witherTicks, 0));
         }
     }
 
