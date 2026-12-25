@@ -59,6 +59,19 @@ else
     warn("Rednet", "Not open yet; the HIVE program opens it during startup")
 end
 
+if fs.exists("hive_secret.txt") then
+    local handle = fs.open("hive_secret.txt", "r")
+    local secret = handle and string.gsub(handle.readAll() or "", "%s+", "") or ""
+    if handle then handle.close() end
+    if #secret >= 16 then
+        pass("Local pairing key", "Present; not stored in GitHub")
+    else
+        fail("Local pairing key", "Too short or empty")
+    end
+else
+    fail("Local pairing key", "Run installer queen or installer drone first")
+end
+
 if http and http.get then
     pass("HTTP API", "Available")
 else
