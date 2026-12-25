@@ -413,8 +413,16 @@ function H.refuelFromInventory(target)
         local detail = turtle.getItemDetail(slot)
         if detail and H.isFuelItem(detail.name) then
             turtle.select(slot)
-            turtle.refuel()
-            level = H.fuelLevel()
+
+            -- Consume from the whole stack until the target is reached or
+            -- this slot is empty. The old one-item-per-slot logic stranded
+            -- turtles carrying a large coal stack in a single slot.
+            while turtle.getItemCount(slot) > 0 and level < target do
+                local consumed = turtle.refuel(1)
+                if not consumed then break end
+                level = H.fuelLevel()
+                if level == "unlimited" then return true end
+            end
         end
     end
 
