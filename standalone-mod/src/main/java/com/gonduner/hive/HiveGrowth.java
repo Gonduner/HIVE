@@ -213,9 +213,13 @@ final class HiveGrowth {
         if (!isGrowthEnabled(level) || random.nextInt(HiveConfig.NEST_STRUCTURE_CHANCE.get()) != 0) return;
         if (!isClearOfPlayers(level, source, HiveConfig.PLAYER_SAFE_RADIUS.get())) return;
 
-        Direction[] horizontal = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
-        Direction direction = horizontal[random.nextInt(horizontal.length)];
-        BlockPos targetPos = source.relative(direction);
+        // Grow a broader eight-sided carapace perimeter around the brood chamber.
+        int[][] perimeter = {
+                {0, -1}, {0, 1}, {-1, 0}, {1, 0},
+                {-1, -1}, {-1, 1}, {1, -1}, {1, 1}
+        };
+        int[] offset = perimeter[random.nextInt(perimeter.length)];
+        BlockPos targetPos = source.offset(offset[0], 0, offset[1]);
         BlockPos supportPos = targetPos.below();
 
         if (!level.hasChunkAt(targetPos) || !level.hasChunkAt(supportPos)) return;
