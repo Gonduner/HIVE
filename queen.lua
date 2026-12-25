@@ -1,205 +1,311 @@
 -- HIVE QUEEN
--- Phase 2: Persistent drone registry and automatic role assignment.
+-- Release 3.0.0: persistent command centre, emergency latch, player whitelist and monitoring.
+-- Player detection uses Advanced Peripherals 1.21.1 peripheral name "player_detector".
 
 local C = require("hive_config")
-local MEMORY_FILE = "hive_memory.txt"
+local DATA_FILE = "hive_memory.txt"
 
 local queenId = os.getComputerID()
-local state = {
-    drones = {},
-    totalPurged = 0,
-    totalBuilds = 0,
-    lastEvent = "QUEEN_BOOT"
-}
-
 os.setComputerLabel("HIVE_QUEEN")
 
-if fs.exists(MEMORY_FILE) then
-    local handle = fs.open(MEMORY_FILE, "r")
+local state = {
+    drones = {},
+    owner = { name = nil, uuid = nil },
+    emergencyStop = false,
+    infectionMode = C.infection.default_mode,
+    totalConverted = 0,
+    totalPurged = 0,
+    totalBuilds = 0,
+    lastEvent = "QUEEN_BOOT",
+    playerScanStatus = "NOT_SCANNED",
+    onlinePlayers = {},
+    hostilePlayers = {}
+}
+
+if fs.exists(DATA_FILE) then
+    local handle = fs.open(DATA_FILE, "r")
     if handle then
         local raw = handle.readAll()
         handle.close()
         local ok, saved = pcall(textutils.unserialize, raw)
+
         if ok and type(saved) == "table" then
-            state = saved
-            state.drones = state.drones or {}
-            state.totalPurged = state.totalPurged or 0
-            state.totalBuilds = state.totalBuilds or 0
+            for key, value in pairs(saved) do
+                state[key] = value
+            end
         end
     end
 end
 
--- A reboot does not mean every saved drone is still connected.
+state.drones = state.drones or {}
+state.owner = state.owner or { name = nil, uuid = nil }
+state.emergencyStop = state.emergencyStop == true
+state.infectionMode = state.infectionMode or C.infection.default_mode
+state.totalConverted = state.totalConverted or 0
+state.totalPurged = state.totalPurged or 0
+state.totalBuilds = state.totalBuilds or 0
+state.onlinePlayers = state.onlinePlayers or {}
+state.hostilePlayers = state.hostilePlayers or {}
+
+-- os.clock() values cannot be carried across computer reboots.
 for _, drone in pairs(state.drones) do
     drone.online = false
+    drone.lastSeen = 0
 end
 
 local function saveState()
-    local handle = fs.open(MEMORY_FILE, "w")
-    if handle then
-        handle.write(textutils.serialize(state))
-        handle.close()
+    local handle = fs.open(DATA_FILE, "w")
+    if not handle then
+        printError("HIVE: Could not save hive_memory.txt")
+        return false
     end
+
+    handle.write(textutils.serialize(state))
+    handle.close()
+    return true
 end
 
-peripheral.find("modem", rednet.open)
-
-if not rednet.isOpen() then
-    printError("HIVE: No modem is open.")
-    print("Attach a wireless modem and restart the Queen.")
-    return
-end
-
-rednet.host(C.protocol, "HIVE_QUEEN")
-
-local function droneCount()
-    local n = 0
-    for _ in pairs(state.drones) do n = n + 1 end
-    return n
+local function countDrones()
+    local total = 0
+    for _ in pairs(state.drones) do total = total + 1 end
+    return total
 end
 
 local function countRole(role)
-    local n = 0
+    local total = 0
     for _, drone in pairs(state.drones) do
-        if drone.role == role then n = n + 1 end
+        if drone.role == role then total = total + 1 end
     end
-    return n
+    return total
 end
 
 local function assignRole()
-    local index = droneCount() + 1
-    if index <= #C.role_sequence then
-        return C.role_sequence[index]
-    end
-    return "WORKER"
+    local nextIndex = countDrones() + 1
+    return C.role_sequence[nextIndex] or "WORKER"
+end
+
+local function getDetector()
+    local ok, detector = pcall(peripheral.find, C.player_detector_type)
+    if ok then return detector end
+    return nil
 end
 
 local function sendWelcome(id, drone)
     rednet.send(id, {
         type = "WELCOME",
         version = C.version,
+        release = C.release,
         queenId = queenId,
-        role = drone.role
+        role = drone.role,
+        mode = state.infectionMode,
+        emergencyStop = state.emergencyStop
     }, C.protocol)
 end
 
-local function render()
-    term.setBackgroundColor(colors.black)
-    term.setTextColor(colors.white)
-    term.clear()
-    term.setCursorPos(1, 1)
+local function broadcast(message)
+    rednet.broadcast(message, C.protocol)
+end
 
-    print("========== HIVE QUEEN ==========")
-    print("Computer ID: " .. tostring(queenId))
-    print("Network: ONLINE")
-    print("Protocol: " .. C.protocol .. " / v" .. tostring(C.version))
-    print("Registered drones: " .. tostring(droneCount()))
-    print("Purged blocks: " .. tostring(state.totalPurged))
-    print("Structures built: " .. tostring(state.totalBuilds))
-    print("--------------------------------")
+local function drawStatus()
+    print("")
+    print("========== HIVE QUEEN " .. C.release .. " ==========")
+    print("ID: " .. tostring(queenId) ..
+        " | NETWORK: " .. (rednet.isOpen() and "ONLINE" or "OFFLINE"))
+    print("Emergency: " .. (state.emergencyStop and "LATCHED" or "CLEAR"))
+    print("Infection mode: " .. tostring(state.infectionMode))
+    print("Registered drones: " .. tostring(countDrones()) ..
+        " | Online: " .. tostring((function()
+            local total = 0
+            for _, drone in pairs(state.drones) do
+                if drone.online then total = total + 1 end
+            end
+            return total
+        end)()))
     print("WORKER " .. countRole("WORKER") ..
-        " | BUILDER " .. countRole("BUILDER"))
-    print("SUPPLIER " .. countRole("SUPPLIER"))
-    print("--------------------------------")
+        " | BUILDER " .. countRole("BUILDER") ..
+        " | SUPPLIER " .. countRole("SUPPLIER") ..
+        " | SOLDIER " .. countRole("SOLDIER"))
+    print("Converted blocks: " .. tostring(state.totalConverted) ..
+        " | Purged blocks: " .. tostring(state.totalPurged) ..
+        " | Builds: " .. tostring(state.totalBuilds))
+    print("Owner: " .. tostring(state.owner.name or "NOT REGISTERED"))
+    print("Player detector: " .. tostring(state.playerScanStatus))
+    print("Hostile players currently detected: " .. tostring(#state.hostilePlayers))
+    print("Last event: " .. tostring(state.lastEvent))
+    print("====================================")
+end
 
-    local ids = {}
-    for id in pairs(state.drones) do ids[#ids + 1] = id end
-    table.sort(ids)
-
-    if #ids == 0 then print("No drones registered.") end
-
-    for _, id in ipairs(ids) do
-        local drone = state.drones[id]
-        local status = drone.online and "ONLINE" or "OFFLINE"
-        local age = math.max(0, math.floor(os.clock() - (drone.lastSeen or 0)))
-
-        print("#" .. tostring(id) .. " " .. tostring(drone.label))
-        print("  " .. tostring(drone.role) .. " | " .. status)
-        print("  Fuel: " .. tostring(drone.fuel or "?") ..
-            " | Task: " .. tostring(drone.task or "IDLE"))
-        print("  Signal: " .. tostring(age) .. "s ago")
+local function getPlayerInfo(detector, name)
+    local ok, player = pcall(detector.getPlayer, name, true)
+    if not ok or type(player) ~= "table" then
+        ok, player = pcall(detector.getPlayer, name)
     end
 
-    print("--------------------------------")
-    print("Last event: " .. tostring(state.lastEvent))
-    print("Hive memory: SAVED")
-    print("Monitoring active. Ctrl+T to stop.")
+    if ok and type(player) == "table" then return player end
+    return nil
+end
+
+local function playerScan()
+    local detector = getDetector()
+
+    if not detector then
+        state.playerScanStatus = "NO_PLAYER_DETECTOR"
+        state.onlinePlayers = {}
+        state.hostilePlayers = {}
+
+        broadcast({
+            type = "PLAYER_STATE",
+            version = C.version,
+            scanOk = false,
+            ownerConfigured = state.owner.uuid ~= nil,
+            ownerOnline = false,
+            hostilePlayers = {}
+        })
+
+        return
+    end
+
+    local ok, players = pcall(detector.getOnlinePlayers)
+    if not ok or type(players) ~= "table" then
+        state.playerScanStatus = "DETECTOR_ERROR"
+        return
+    end
+
+    local online = {}
+    local hostile = {}
+    local ownerOnline = false
+
+    for _, value in pairs(players) do
+        local name = type(value) == "string" and value or
+            (type(value) == "table" and value.name or nil)
+
+        if type(name) == "string" then
+            local details = type(value) == "table" and value or getPlayerInfo(detector, name)
+            local uuid = details and details.uuid or nil
+
+            local item = {
+                name = name,
+                uuid = uuid,
+                dimension = details and details.dimension or nil
+            }
+
+            online[#online + 1] = item
+
+            if state.owner.uuid and uuid and uuid == state.owner.uuid then
+                ownerOnline = true
+            elseif state.owner.uuid and uuid then
+                hostile[#hostile + 1] = item
+            end
+        end
+    end
+
+    state.onlinePlayers = online
+    state.hostilePlayers = hostile
+    state.playerScanStatus = "ONLINE"
+
+    broadcast({
+        type = "PLAYER_STATE",
+        version = C.version,
+        scanOk = true,
+        ownerConfigured = state.owner.uuid ~= nil,
+        ownerOnline = ownerOnline,
+        hostilePlayers = hostile,
+        scannedAt = os.clock()
+    })
+
+    if #hostile > 0 then
+        state.lastEvent = "HOSTILE_PLAYER_DETECTED"
+    end
+
+    saveState()
+end
+
+local function handleJoin(sender, message)
+    local drone = state.drones[sender]
+
+    if not drone then
+        drone = {
+            label = "HIVE_DRONE_" .. tostring(sender),
+            role = assignRole(),
+            online = false,
+            fuel = "?",
+            task = "REGISTERING"
+        }
+        state.drones[sender] = drone
+    end
+
+    drone.online = true
+    drone.lastSeen = os.clock()
+    if type(message.label) == "string" then
+        drone.label = string.sub(message.label, 1, 24)
+    end
+    drone.device = message.device or "TURTLE"
+
+    sendWelcome(sender, drone)
+    state.lastEvent = "DRONE_JOINED_" .. tostring(sender)
+    saveState()
+end
+
+local function handleHeartbeat(sender, message)
+    local drone = state.drones[sender]
+
+    if not drone then
+        handleJoin(sender, message)
+        drone = state.drones[sender]
+    end
+
+    drone.online = true
+    drone.lastSeen = os.clock()
+    drone.label = type(message.label) == "string" and
+        string.sub(message.label, 1, 24) or drone.label
+    drone.fuel = message.fuel or drone.fuel or "?"
+    drone.task = message.task or "IDLE"
+    drone.device = message.device or "TURTLE"
+    drone.mode = message.mode or state.infectionMode
+
+    rednet.send(sender, {
+        type = "ACK",
+        version = C.version,
+        mode = state.infectionMode,
+        emergencyStop = state.emergencyStop
+    }, C.protocol)
+end
+
+local function handleReport(sender, message)
+    local drone = state.drones[sender]
+    if not drone then return end
+
+    drone.lastSeen = os.clock()
+    drone.online = true
+    state.lastEvent = tostring(message.event or "DRONE_REPORT")
+
+    if message.event == "INFECTION_CONVERTED" then
+        state.totalConverted = state.totalConverted + 1
+    elseif message.event == "PURGED_BLOCK" then
+        state.totalPurged = state.totalPurged + 1
+    elseif message.event == "BUILD_COMPLETE" then
+        state.totalBuilds = state.totalBuilds + 1
+    elseif message.event == "HOSTILE_PLAYER_ALERT" then
+        state.lastEvent = "HOSTILE_PLAYER_ALERT"
+    end
+
+    if message.block or message.original then
+        state.lastEvent = state.lastEvent .. ": " ..
+            tostring(message.original or message.block)
+    end
+
+    saveState()
 end
 
 local function handleMessage(sender, message)
-    if type(message) ~= "table" or message.version ~= C.version then
-        return false
-    end
+    if type(message) ~= "table" or message.version ~= C.version then return end
 
     if message.type == "JOIN" then
-        local drone = state.drones[sender]
-
-        if not drone then
-            drone = {
-                label = "HIVE_DRONE_" .. tostring(sender),
-                role = assignRole(),
-                online = false,
-                fuel = "?",
-                task = "REGISTERING"
-            }
-            state.drones[sender] = drone
-        end
-
-        drone.online = true
-        drone.lastSeen = os.clock()
-        drone.label = type(message.label) == "string" and
-            string.sub(message.label, 1, 24) or drone.label
-        drone.device = message.device or "TURTLE"
-
-        sendWelcome(sender, drone)
-        state.lastEvent = "DRONE_JOINED_" .. tostring(sender)
-        saveState()
-        return true
-
+        handleJoin(sender, message)
     elseif message.type == "HEARTBEAT" then
-        local drone = state.drones[sender]
-
-        if not drone then
-            drone = {
-                label = "HIVE_DRONE_" .. tostring(sender),
-                role = assignRole(),
-                online = true
-            }
-            state.drones[sender] = drone
-            sendWelcome(sender, drone)
-        end
-
-        drone.online = true
-        drone.lastSeen = os.clock()
-        if type(message.label) == "string" then
-            drone.label = string.sub(message.label, 1, 24)
-        end
-        drone.fuel = message.fuel or drone.fuel or "?"
-        drone.task = message.task or "IDLE"
-        drone.device = message.device or "TURTLE"
-        saveState()
-        return true
-
+        handleHeartbeat(sender, message)
     elseif message.type == "REPORT" then
-        local drone = state.drones[sender]
-        if not drone then return false end
-
-        drone.lastSeen = os.clock()
-        drone.online = true
-
-        if message.event == "PURGED_BLOCK" then
-            state.totalPurged = state.totalPurged + 1
-            state.lastEvent = "PURGED " .. tostring(message.block)
-        elseif message.event == "BUILD_COMPLETE" then
-            state.totalBuilds = state.totalBuilds + 1
-            state.lastEvent = "STRUCTURE BUILT BY " .. tostring(sender)
-        elseif message.event then
-            state.lastEvent = tostring(message.event)
-        end
-
-        saveState()
-        return true
-
+        handleReport(sender, message)
     elseif message.type == "GOODBYE" then
         local drone = state.drones[sender]
         if drone then
@@ -207,33 +313,249 @@ local function handleMessage(sender, message)
             drone.lastSeen = os.clock()
             state.lastEvent = "DRONE_STOPPED_" .. tostring(sender)
             saveState()
-            return true
         end
     end
-
-    return false
 end
 
-render()
+local function commandHelp()
+    print("HIVE COMMANDS")
+    print("  status                 Show colony status")
+    print("  players                Show detected players and owner status")
+    print("  owner <username>       Register exactly one protected player by UUID")
+    print("  owner clear            Remove the registered owner")
+    print("  mode biomass           Convert Spore/mycelium/sculk targets")
+    print("  mode world confirm     Also convert configured natural terrain")
+    print("  mode off               Disable all block conversion")
+    print("  role <id> <role>       Change a drone role")
+    print("  shutdown               Latch emergency stop on every drone")
+    print("  resume                 Clear emergency stop and allow drones to restart")
+    print("  help                   Show this help")
+    print("")
+    print("PvP attacks are disabled in this release. Hostile players are detected and reported.")
+end
 
-while true do
-    local sender, message = rednet.receive(C.protocol, 1)
-    local changed = false
-
-    if sender and handleMessage(sender, message) then
-        changed = true
+local function commandOwner(name)
+    local detector = getDetector()
+    if not detector then
+        printError("No player_detector peripheral is connected to the Queen.")
+        return
     end
 
-    local now = os.clock()
-    for _, drone in pairs(state.drones) do
-        if drone.online and now - (drone.lastSeen or 0) > C.offline_timeout then
-            drone.online = false
-            changed = true
+    local player = getPlayerInfo(detector, name)
+    if not player or type(player.uuid) ~= "string" then
+        printError("Could not resolve a UUID. The player must be online and visible to the detector.")
+        return
+    end
+
+    state.owner.name = player.name or name
+    state.owner.uuid = player.uuid
+    state.lastEvent = "OWNER_REGISTERED_" .. tostring(state.owner.name)
+    saveState()
+    playerScan()
+
+    print("Protected player registered:")
+    print("Name: " .. tostring(state.owner.name))
+    print("UUID: " .. tostring(state.owner.uuid))
+    print("Only this UUID is trusted by HIVE.")
+end
+
+local function setMode(mode)
+    mode = string.upper(mode or "")
+
+    if not C.infection.modes[mode] then
+        printError("Mode must be BIOMASS, WORLD, or OFF.")
+        return
+    end
+
+    if mode == "WORLD" then
+        print("WARNING: WORLD mode replaces listed natural terrain with black HIVE blocks.")
+        print("This is destructive. It should only be used in a backed-up test world.")
+    end
+
+    state.infectionMode = mode
+    state.lastEvent = "INFECTION_MODE_" .. mode
+    saveState()
+
+    broadcast({
+        type = "HIVE_MODE",
+        version = C.version,
+        mode = mode
+    })
+
+    print("HIVE infection mode set to " .. mode)
+end
+
+local function emergencyShutdown()
+    state.emergencyStop = true
+    state.lastEvent = "EMERGENCY_SHUTDOWN"
+    saveState()
+
+    broadcast({
+        type = "HIVE_STOP",
+        version = C.version,
+        reason = "QUEEN_EMERGENCY_SHUTDOWN"
+    })
+
+    printError("EMERGENCY STOP LATCHED. All online drones have been ordered to stop.")
+    print("New or reconnecting drones will remain in safe hold until 'resume'.")
+end
+
+local function resumeHive()
+    state.emergencyStop = false
+    state.lastEvent = "EMERGENCY_STOP_CLEARED"
+    saveState()
+
+    broadcast({
+        type = "HIVE_RESUME",
+        version = C.version
+    })
+
+    print("Emergency latch cleared. Drones may reconnect and resume their assigned roles.")
+end
+
+local function reassignRole(id, role)
+    id = tonumber(id)
+    role = string.upper(role or "")
+
+    if not id or not C.valid_roles[role] then
+        printError("Usage: role <computer_id> <WORKER|BUILDER|SUPPLIER|SOLDIER>")
+        return
+    end
+
+    local drone = state.drones[id]
+    if not drone then
+        printError("That drone ID is not registered.")
+        return
+    end
+
+    drone.role = role
+    drone.online = drone.online == true
+    state.lastEvent = "ROLE_ASSIGNED_" .. tostring(id) .. "_" .. role
+    saveState()
+
+    rednet.send(id, {
+        type = "ROLE_UPDATE",
+        version = C.version,
+        role = role
+    }, C.protocol)
+
+    print("Drone " .. tostring(id) .. " will run role " .. role .. " after its current role exits.")
+end
+
+local function showPlayers()
+    print("PLAYER DETECTOR: " .. tostring(state.playerScanStatus))
+    print("OWNER: " .. tostring(state.owner.name or "NOT REGISTERED"))
+
+    for _, player in ipairs(state.onlinePlayers) do
+        local status = "UNVERIFIED"
+        if state.owner.uuid and player.uuid == state.owner.uuid then
+            status = "PROTECTED"
+        elseif state.owner.uuid and player.uuid then
+            status = "HOSTILE"
+        end
+
+        print(" - " .. tostring(player.name) .. " [" .. status .. "]")
+        if player.uuid then print("   UUID: " .. player.uuid) end
+        if player.dimension then print("   Dimension: " .. player.dimension) end
+    end
+
+    if #state.onlinePlayers == 0 then print("No player records available.") end
+end
+
+local function processCommand(line)
+    local args = {}
+    for value in string.gmatch(line or "", "%S+") do
+        args[#args + 1] = value
+    end
+
+    local command = string.lower(args[1] or "")
+
+    if command == "help" then
+        commandHelp()
+    elseif command == "status" then
+        drawStatus()
+    elseif command == "players" then
+        playerScan()
+        showPlayers()
+    elseif command == "owner" then
+        if string.lower(args[2] or "") == "clear" then
+            state.owner = { name = nil, uuid = nil }
+            state.lastEvent = "OWNER_CLEARED"
+            saveState()
+            print("Owner whitelist cleared. Hostile classification is disabled until a new owner is registered.")
+        elseif args[2] then
+            commandOwner(args[2])
+        else
+            print("Usage: owner <online Minecraft username> | owner clear")
+        end
+    elseif command == "mode" then
+        if string.lower(args[2] or "") == "world" and string.lower(args[3] or "") ~= "confirm" then
+            printError("To enable terrain conversion, type: mode world confirm")
+        else
+            setMode(args[2])
+        end
+    elseif command == "shutdown" then
+        emergencyShutdown()
+    elseif command == "resume" then
+        resumeHive()
+    elseif command == "role" then
+        reassignRole(args[2], args[3])
+    elseif command == "exit" then
+        print("The Queen cannot exit while the hive is running. Use shutdown to stop drones, then Ctrl+T.")
+    elseif command ~= "" then
+        printError("Unknown command. Type help.")
+    end
+end
+
+peripheral.find("modem", rednet.open)
+
+if not rednet.isOpen() then
+    printError("HIVE QUEEN: No modem is open.")
+    print("Attach a wireless modem and restart.")
+    return
+end
+
+rednet.host(C.protocol, "HIVE_QUEEN")
+saveState()
+
+print("HIVE QUEEN " .. C.release .. " ONLINE")
+print("Registered drones: " .. tostring(countDrones()))
+print("Emergency latch: " .. (state.emergencyStop and "ON" or "OFF"))
+print("Infection mode: " .. tostring(state.infectionMode))
+print("Type help for Queen commands.")
+write("HIVE> ")
+
+local function networkLoop()
+    while true do
+        local sender, message = rednet.receive(C.protocol, 1)
+        if sender and message then
+            handleMessage(sender, message)
+        end
+
+        local now = os.clock()
+        for _, drone in pairs(state.drones) do
+            if drone.online and now - (drone.lastSeen or 0) > C.heartbeat_timeout then
+                drone.online = false
+                state.lastEvent = "DRONE_TIMEOUT_" .. tostring(drone.label)
+                saveState()
+            end
         end
     end
+end
 
-    if changed then
-        saveState()
-        render()
+local function playerLoop()
+    while true do
+        playerScan()
+        sleep(C.player_scan_interval)
     end
 end
+
+local function commandLoop()
+    while true do
+        local line = read()
+        processCommand(line)
+        write("HIVE> ")
+    end
+end
+
+parallel.waitForAll(networkLoop, playerLoop, commandLoop)
