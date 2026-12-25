@@ -1,4 +1,4 @@
-# HIVE 3.0.0-rc1 – Required test plan
+# HIVE 3.0.0-rc2 – Required test plan
 
 Do not deploy to a valuable survival world until these tests pass in a backup or disposable copy of the exact 1.21.1 modpack.
 
@@ -22,6 +22,7 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 - [ ] Reboot Queen and verify drones re-register.
 - [ ] Reboot a turtle and verify it re-registers with its saved ID/role.
 - [ ] Change a role using role <id> <role> and verify the drone exits its old role and launches the new one.
+- [ ] Interrupt a Worker away from base, reboot without moving it, verify it waits, then authorize recover <id> and confirm it returns along the saved route.
 
 ## Stage C – owner whitelist and player detection
 
@@ -58,7 +59,8 @@ Do not deploy to a valuable survival world until these tests pass in a backup or
 
 - [ ] While Worker is patrolling, run shutdown on Queen.
 - [ ] Confirm Worker stops digging and freezes in place at its next control check.
-- [ ] Confirm Builder stops placing blocks.
+- [ ] Confirm Builder stops placing blocks and holds when owner safety cannot be verified.
+- [ ] Confirm Soldier stops on both HIVE_STOP and ACK(emergencyStop=true).
 - [ ] Confirm Supplier stops moving inventory.
 - [ ] Confirm Soldier stops its monitoring role.
 - [ ] Reboot a drone while emergency is latched; confirm it enters safe hold.
