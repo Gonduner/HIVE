@@ -299,8 +299,6 @@ function H.processMessages(queenId)
                 H.lastQueenAck = os.clock()
                 if message.mode then H.setMode(message.mode) end
                 H.ownerState.configured = message.ownerConfigured == true
-                H.ownerState.scanOk = message.scanOk == true
-                H.ownerState.lastScan = os.clock()
 
                 if message.emergencyStop == true then
                     H.emergency = true
