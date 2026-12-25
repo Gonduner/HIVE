@@ -33,9 +33,9 @@ end
 
 local function buildShelter()
     local fuel = turtle.getFuelLevel()
-    if fuel ~= "unlimited" and fuel < 3 then
-        H.report(queenId, "BUILDER_NEEDS_FUEL", { fuel = fuel, required = 3 })
-        return false, "Need at least 3 fuel for up, down, and exit movements."
+    if fuel ~= "unlimited" and fuel < 5 then
+        H.report(queenId, "BUILDER_NEEDS_FUEL", { fuel = fuel, required = 5 })
+        return false, "Need at least 5 fuel for building movements."
     end
 
     if H.countBuildBlocks() < 7 then
@@ -46,7 +46,10 @@ local function buildShelter()
         return false, "Load at least 7 approved building blocks into this turtle."
     end
 
-    -- The front is the entrance. The other three lower wall positions must be clear.
+    -- The front is the entrance. Check all four lower directions before building.
+    if turtle.detect() then
+        return false, "Entrance obstructed at ground level."
+    end
     if not directionClear(1) or not directionClear(2) or not directionClear(3) then
         return false, "Build site obstructed at ground level."
     end
@@ -59,9 +62,9 @@ local function buildShelter()
         return false, "Cannot move up to inspect the upper level."
     end
 
-    -- Leave the front open at both levels so the turtle can exit safely.
-    local upperClear = directionClear(1) and directionClear(2)
-        and directionClear(3) and not turtle.detectUp()
+    -- Check all four upper directions and the roof position; leave the front open.
+    local upperClear = directionClear(0) and directionClear(1)
+        and directionClear(2) and directionClear(3) and not turtle.detectUp()
 
     turtle.down()
 
