@@ -1,140 +1,161 @@
-# HIVE
+# HIVE – Autonomous Techno-Organic Colony
 
-Autonomous CC:Tweaked turtle swarm for Minecraft 1.21.1.
+**Release:** 3.0.0-rc1  
+**Target:** Minecraft 1.21.1 / CC:Tweaked 1.122.0 / CraftOS 1.9  
+**Mod environment:** NeoForge with Connector, Advanced Peripherals 0.8.2a, Regions Unexplored, Spore and Create/Aeronautics.
 
-## Current release
+HIVE is a Ravager-inspired techno-organic machine infection. Its visual language is black matter, blackstone, industrial blocks and chain-like cable elements. It competes with the Spore infection by replacing selected hostile biomass with black HIVE material, expanding a persistent patrol territory and building dark relay structures.
 
-**Phase 2.1 – Faster Worker and vegetation clearing**
+This is a **release candidate**, not a certified production build. It has passed an automated Lua 5.2 syntax scan and cryptographic known-vector tests. Turtle movement, block registry IDs, Player Detector range, chunk loading, inventory logistics and emergency behaviour still require live testing in the exact modpack.
 
-This update improves the Worker with low-vegetation clearing, faster patrol timing, visible progress, and inventory-aware docking. It retains automatic role assignment, persistent Queen memory, the Builder, and the stationary fuel Supplier.
+## What this release does
 
-This is a controlled colony prototype, not yet an unlimited world-consuming system. It does not attack mobs, use player detection, mine ordinary terrain, or automatically generate fuel.
+- A central Queen maintains persistent drone records and a saved owner UUID.
+- The Queen assigns WORKER, BUILDER, SUPPLIER and SOLDIER roles.
+- A Worker explores a persistent square-spiral sequence of rectangular sectors.
+- In BIOMASS mode the Worker replaces whitelisted Spore/mycelium/sculk blocks with black HIVE blocks carried in its inventory.
+- In WORLD mode it additionally replaces a short, explicit list of natural terrain blocks.
+- Low, whitelisted vegetation (including Regions Unexplored sandy_grass) can be cleared as a movement obstruction.
+- A Builder can construct a small black relay node.
+- A stationary Supplier transfers fuel from an input chest to an output chest.
+- A Soldier acts as a sentry: it displays Queen-reported hostile player alerts and can use an attached speaker for a warning sound.
+- Queen commands support an owner UUID whitelist, infection-mode changes, role reassignment and a latched emergency stop.
+- Rednet messages are signed with HMAC-SHA256 using a secret stored locally on the Queen and drones. Messages are authenticated, not encrypted.
+- A diagnostic program checks files, modem, HTTP, key and optional Player Detector hardware.
+- startup.lua is installed on both types of device. After reboot, it starts the Queen on computers and the drone supervisor on turtles.
 
-## Files
+## Important limits – read before server deployment
 
-- queen.lua — central controller and persistent drone registry.
-- drone.lua — turtle registration and role launcher.
-- hive_config.lua — role order, safety allowlists, and operating limits.
-- hive_common.lua — shared networking, fuel, inventory, and safe block functions.
-- worker.lua — growing bounded Spore/mycelium/sculk cleanup patrol with return-to-base.
-- builder.lua — builds a small three-sided shelter with a roof.
-- supplier.lua — moves fuel from a source chest to an output chest without moving.
-- installer.lua — downloads the correct files for a Queen or drone.
+This is not yet a completely self-sustaining or fully autonomous infection.
 
-## Role assignment
+- **No physical PvP attacks are enabled.** The Soldier is a detection/alert sentinel only. CC:Tweaked's turtle.attack() attacks an entity in front of the turtle but does not let Lua select an entity by UUID. HIVE therefore does not issue blind attacks that could hit the protected owner or another nearby entity.
+- The Worker converts blocks only where a turtle patrols. It does not create a new modded block with a natural spreading tick, and it cannot infect unloaded chunks by itself.
+- HIVE does not mine its own coal, craft replacement blocks, manufacture turtles, or replicate itself yet. Fuel and black palette blocks must be supplied.
+- The Supplier only transfers approved fuel items between two chests. It is not a fuel generator.
+- The Builder currently makes a small starter relay node, not a complete megastructure or cable network.
+- The Worker uses local relative movement and a recorded return path, not GPS/world mapping. Obstacles outside the allowlist stop a sector; complex caves, cliffs, fluids and moving ships are not safe test terrain.
+- WORLD mode replaces only listed dirt/sand/gravel/clay-like blocks. It intentionally does not mine stone, ores, containers, machines, chests or unknown blocks.
+- Player detection is only as complete as the Advanced Peripherals Player Detector configuration and its range. Do not treat a detector that cannot see a player as proof that no player is nearby.
 
-New drones are assigned in this order:
+Do not deploy the release candidate on a valuable live base without completing the test plan in TEST_PLAN.md and taking a world backup.
 
-1. WORKER
-2. BUILDER
-3. SUPPLIER
-4. WORKER
-5. WORKER
-6. BUILDER
-7. SUPPLIER
-8. WORKER
+## Roles
 
-The Queen remembers drone IDs and roles in hive_memory.txt. Rebooting the Queen does not erase the registry.
+| Role | Current responsibility |
+|---|---|
+| QUEEN | Registration, saved memory, player scan, roles, infection mode and emergency stop |
+| WORKER | Sector patrol, biomass conversion, low vegetation clearing, salvage unloading and refuelling |
+| BUILDER | One small dark relay/shelter structure |
+| SUPPLIER | Stationary fuel chest relay |
+| SOLDIER | Hostile-player alert display and optional speaker warning; no attacks |
 
-## Important safety rules
+New turtles are assigned in this order: WORKER, BUILDER, SUPPLIER, SOLDIER, then the sequence repeats with WORKER as the fallback.
 
-The Worker only digs exact block IDs listed in hive_config.lua. It does not dig unknown blocks, ordinary stone, ores, chests, spawners, Organite, or human remains. If an unknown block blocks its route, it stops the sweep and attempts to return home.
+## Infection modes
 
-The whitelist includes common Spore biomass and infested block IDs, rooted mycelium, rotten wood variants, vanilla mycelium, sculk, and sculk vein. The public Spore wiki lists these block families and IDs. A future mod update or a datapack can change a registry name; test in a disposable area first.
+The Queen terminal supports:
 
-The Worker sweeps an initial 6-by-4 area, then grows the next patrol area by two blocks in each dimension after a completed sweep, up to 32-by-32. It retraces its recorded path.
+- mode biomass – converts only configured Spore biomass, infested blocks, mycelium and sculk targets.
+- mode world confirm – also converts the explicitly configured natural terrain allowlist. This is destructive and should only be enabled in a disposable, backed-up world.
+- mode off – disables block conversion. Low-vegetation route clearing remains available.
 
-The Worker now has a second allowlist for low vegetation that blocks its route. It includes Regions Unexplored short sandy grass (regions_unexplored:sandy_grass), steppe grass, medium grass, ashen grass, frozen grass, windswept grass, bladed grass, grass sprouts, and mycotoxic grass, plus vanilla short grass, fern, and dead bush. These plants are cleared as ordinary obstacles and are not counted as Spore biomass. Other unknown blocks, trees, leaves, tall plants, and shrubs remain protected.
+Every Worker needs approved palette blocks in its inventory:
 
-The Worker shows its current patrol row/cell, fuel, and salvage-slot count on its terminal. The wait between patrol cycles is 3 seconds, and the post-dig delay is 0.05 seconds. Actual turtle movement still takes Minecraft ticks.
+- minecraft:black_concrete
+- minecraft:blackstone
+- minecraft:polished_blackstone_bricks
 
-The Worker docks and unloads after each sweep, and also returns early when it has 10 salvage-occupied slots. Its output chest must touch the turtle directly on the left. Fuel, clean floor-replacement blocks, and tools (pickaxes, axes, shovels, hoes, swords, shears, brushes, and wrenches) are kept rather than dumped into the output chest.
+The first available block in that palette is used to replace a conversion target. Keep a stack of black palette material in each Worker. If it has none, it refuses to dig the target.
 
+## Player whitelist and detection
 
-When a whitelisted infected block is directly below the Worker, it is replaced immediately with a clean block from the Worker's floor-material reserve. Carry a stack of approved clean floor blocks (such as deepslate or blackstone) before starting. If the Worker has no clean replacement block, it will not dig the floor.
+The Queen stores one protected player UUID in hive_memory.txt. The UUID is registered from an online player's name using the Advanced Peripherals player_detector.
 
-The Worker does not dig unknown blocks, ordinary terrain, ores, containers, spawners, Organite, human remains, or unlisted foliage. If an unapproved block blocks its route, it stops and returns.
+Queen commands:
 
-The Builder uses only the approved block list in hive_config.lua. It checks its build site before placing blocks. It builds one small shelter with three lower walls, three upper walls, a roof, and a two-block-high open entrance.
+    owner <online-player-name>
+    owner clear
+    players
 
-The Supplier is stationary. It transfers only coal, charcoal, coal blocks, and blaze rods from a front input chest to a rear output chest.
+Only an exact UUID match is marked protected. Other players with a resolved UUID are classified as hostile and reported to Soldiers. If the detector cannot resolve a UUID, the player remains unverified rather than being treated as a confirmed target.
 
-## Worker / Supplier docking layout
+The owner whitelist protects the player from HIVE classification/response. Since physical attacks are disabled in this release, the system currently reports threats rather than fighting players.
 
-Arrange the fuel relay in a straight line. The Supplier faces north:
+For detection across dimensions, Advanced Peripherals requires its multidimensional player-detection configuration to be enabled and its maximum range set appropriately. Verify the setting in your installed Advanced Peripherals server config; do not assume the Queen can see every dimension by default.
 
-- Fuel INPUT chest directly in front of the Supplier (north).
-- Supplier turtle in the middle, facing north.
-- Fuel OUTPUT chest directly behind the Supplier (south).
-- Worker turtle immediately south of the output chest, facing south into its work area. The output chest is directly behind the Worker.
-- Place the Worker's MATERIAL chest on its left (east, when it faces south).
+## Queen command console
 
-The fuel input chest must contain only coal, charcoal, coal blocks, or blaze rods. The Supplier automatically transfers those fuels to the output chest. The Worker takes fuel from the output chest when docked.
+Run help on the Queen to list commands.
 
-The fuel still needs to be put into the input chest. Automated coal/charcoal production is planned for a later phase.
+    status
+    players
+    owner <username>
+    owner clear
+    mode biomass
+    mode world confirm
+    mode off
+    role <computer_id> WORKER
+    role <computer_id> BUILDER
+    role <computer_id> SUPPLIER
+    role <computer_id> SOLDIER
+    shutdown
+    resume
+    help
 
-The Worker checks that a standard chest, trapped chest, or barrel is present before sucking fuel or depositing materials. For the first test, use vanilla chests or barrels.
+shutdown saves the emergency latch before broadcasting the stop. Drones are expected to stop their role and remain in safe hold. The Worker freezes in place on an emergency stop or Queen-link loss rather than continuing to move home. resume clears the latch; drones re-register before launching their assigned roles again.
 
-## Builder setup
+This is a software stop, not a server-level power cut. A computer that is physically destroyed, unloaded, out of Rednet range or out of power cannot receive a stop message. Use a world backup and keep access to the server console.
 
-- Place the Builder at an open, flat build site.
-- Load at least 7 blocks matching the approved build list in hive_config.lua.
-- Keep the front, left, back, and right sides clear at ground level and upper level.
-- Keep the space above the turtle clear.
-- The Builder makes one starter shelter and then remains on standby.
+## Security
 
-## Install / update
+The GitHub repository is public and contains no pairing secret.
 
-CC:Tweaked HTTP must be enabled and raw.githubusercontent.com allowed in the server configuration.
+- The Queen installer asks you to create a private pairing key of at least 32 non-space characters.
+- The key is stored locally as hive_secret.txt on the Queen and each drone.
+- The same key is entered during each drone's first installation.
+- Messages are signed with HMAC-SHA256 and timestamped/sequence-checked.
+- The key is never included in the Rednet packet; message contents are still visible to someone listening to Rednet.
+- The key is not a substitute for server permissions, trusted operators or a private server.
 
-First, download the installer on each computer:
+Never commit hive_secret.txt, hive_memory.txt, backups or other local state files to GitHub. If a key is exposed, rerun the Queen and every drone installer with a new matching key.
 
-    wget https://raw.githubusercontent.com/Gonduner/HIVE/main/installer.lua installer.lua
+## Installation
 
-### Queen computer
+See SERVER_DEPLOYMENT.md for the step-by-step installation, peripheral layout, configuration and operator commands.
 
-Run:
+Short version:
 
-    installer queen
+1. Back up the world.
+2. Install a modem on the Queen and a wireless modem upgrade on each turtle.
+3. Attach a Player Detector to the Queen's wired peripheral network if you want owner/hostile-player detection.
+4. Download installer.lua on the Queen, run installer queen, and create a private pairing key.
+5. Download installer.lua on each turtle, run installer drone, and enter the same key.
+6. Run doctor on every device.
+7. Run queen on the Queen and drone on each turtle.
+8. Register the protected owner with owner <username>.
+9. Keep infection mode at BIOMASS until the controlled test plan passes.
 
-Then run:
+startup.lua is installed on both types of device. After reboot, it starts queen.lua on a computer and drone.lua on a turtle.
 
-    queen
+## Repository files
 
-### Every turtle
+- hive_config.lua – release, roles, infection allowlists, palette, timing and safety configuration.
+- hive_crypto.lua – SHA-256, HMAC-SHA256, canonical serialization and persistent message sequence.
+- hive_common.lua – shared turtle API, Rednet authentication, inventory, conversion and safe control helpers.
+- queen.lua – central coordinator and command console.
+- drone.lua – turtle registration, role launch and emergency safe hold.
+- worker.lua – spiral-sector patrol and infection conversion.
+- builder.lua – dark relay node construction.
+- supplier.lua – fuel relay.
+- soldier.lua – hostile-player alert sentinel.
+- doctor.lua – local installation/hardware diagnostics.
+- installer.lua – downloads the correct files and provisions the local pairing key.
+- startup.lua – auto-start launcher.
+- tests/crypto_test.lua – SHA-256/HMAC known-vector checks.
+- .github/workflows/lua-check.yml – Lua 5.2 syntax and crypto CI.
+- SERVER_DEPLOYMENT.md – server deployment instructions.
+- TEST_PLAN.md – required staged test plan.
 
-Run:
+## Development status
 
-    installer drone
-
-Then run:
-
-    drone
-
-Stop the old Phase 1 scripts with Ctrl+T before updating them. Update the Queen and all turtles to the same release; Phase 2 version 2 devices do not communicate with Phase 1 version 1 scripts.
-
-## Test order
-
-1. Press Ctrl+T on the running Queen and Worker programs.
-2. Download or update installer.lua on the Queen and first turtle.
-3. Run installer queen on the Queen.
-4. Run installer drone on the first turtle.
-5. Restart the Queen, then run drone on the first turtle.
-6. Confirm the Queen assigns the first turtle WORKER.
-7. Give the Worker a fuel supply chest behind it, a material chest to its left, and a stack of clean replacement floor blocks in its inventory.
-8. Test the Worker in a flat, disposable 6-by-4 area before allowing it to expand. Stop it with Ctrl+T after its first return if you only want the initial test.
-9. Stock the Supplier's input chest with coal and place a Supplier turtle between the input/output chests to automate the fuel relay.
-10. Add a second wireless turtle and load it with 7 approved building blocks to test BUILDER.
-11. Add a third turtle to test SUPPLIER.
-
-## Not included yet
-
-- GPS/world-coordinate mapping and multi-sector navigation.
-- Unlimited frontier expansion across chunks or dimensions.
-- Automated coal/charcoal production and resource mining.
-- Supplier delivery of building materials to Builders.
-- Soldier combat and Advanced Peripherals player detection.
-- Large procedural megastructures and threat classification.
-- Automated food, tool, and repair logistics.
-
-These will be added after the bounded colony loop is verified in the target modpack.
+This project is maintained as a staged release. New combat, automated mining/crafting, replication, custom spreading blocks, chunk-aware territory mapping and large structures are not enabled until their safety and in-game behaviour are tested.
