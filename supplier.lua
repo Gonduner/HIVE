@@ -1,6 +1,6 @@
 -- HIVE SUPPLIER
--- Stationary fuel courier: transfers fuel from a source chest to an output chest.
--- It does not move and therefore does not consume turtle fuel.
+-- Release 3.0.0: stationary fuel relay.
+-- Fuel input chest is in front; fuel output chest is behind.
 
 local C = require("hive_config")
 local H = require("hive_common")
@@ -18,79 +18,106 @@ if not H.openNetwork() then
     return
 end
 
+local function safeTick()
+    local command = H.processMessages(queenId)
+    if command == "STOP" or command == "ROLE_CHANGED" then return false, command end
+    if not H.checkQueenLease() then return false, "QUEEN_LINK_LOST" end
+    return true
+end
+
 local function heartbeat(task)
     H.sendHeartbeat(queenId, role, task)
 end
 
-local function checkSourceAndOutput()
+local function checkChests()
     local frontExists, front = turtle.inspect()
     if not frontExists or not front or not H.isContainer(front.name) then
-        return false, "Place a fuel source chest in front of the Supplier."
+        return false, "FUEL INPUT chest must be directly in front."
     end
 
     turtle.turnLeft()
     turtle.turnLeft()
-    local backExists, back = turtle.inspect()
+    local rearExists, rear = turtle.inspect()
     turtle.turnLeft()
     turtle.turnLeft()
 
-    if not backExists or not back or not H.isContainer(back.name) then
-        return false, "Place an output fuel chest behind the Supplier."
+    if not rearExists or not rear or not H.isContainer(rear.name) then
+        return false, "FUEL OUTPUT chest must be directly behind."
     end
 
     return true
 end
 
-term.clear()
-term.setCursorPos(1, 1)
-print("HIVE SUPPLIER ONLINE")
-print("Front chest: fuel input")
-print("Rear chest: fuel output")
+local function transferFuel()
+    local valid, reason = checkChests()
+    if not valid then return 0, reason end
 
-while true do
-    local valid, reason = checkSourceAndOutput()
+    -- The input chest must contain only approved fuel items.
+    -- The Supplier never transfers unknown items to the output chest.
+    local movedItems = 0
 
-    if not valid then
-        heartbeat("WAITING_FOR_FUEL_CHESTS")
-        print(reason)
-        sleep(C.supplier.transfer_interval)
-    else
-        local moved = 0
+    for _ = 1, 4 do
+        local safe = safeTick()
+        if not safe then return movedItems, "STOPPED" end
 
-        -- Collect fuel only. The source chest must contain fuel items only.
-        for _ = 1, 4 do
-            local empty = H.findEmptySlot()
-            if not empty then break end
+        local empty = H.findEmptySlot()
+        if not empty then break end
 
-            turtle.select(empty)
-            if not turtle.suck(16) then break end
-        end
+        turtle.select(empty)
+        if not turtle.suck(16) then break end
+    end
 
-        -- Turn to output chest and transfer only approved fuel items.
-        turtle.turnLeft()
-        turtle.turnLeft()
+    turtle.turnLeft()
+    turtle.turnLeft()
 
-        local outputExists, output = turtle.inspect()
-        if outputExists and output and H.isContainer(output.name) then
-            for slot = 1, 16 do
-                local detail = turtle.getItemDetail(slot)
-                if detail and H.isFuelItem(detail.name) then
-                    turtle.select(slot)
-                    if turtle.drop() then
-                        moved = moved + 1
-                    end
-                end
+    local outputExists, output = turtle.inspect()
+    if outputExists and output and H.isContainer(output.name) then
+        for slot = 1, 16 do
+            local safe = safeTick()
+            if not safe then break end
+
+            local detail = turtle.getItemDetail(slot)
+            if detail and H.isFuelItem(detail.name) then
+                local before = turtle.getItemCount(slot)
+                turtle.select(slot)
+                turtle.drop()
+                movedItems = movedItems + (before - turtle.getItemCount(slot))
             end
         end
-
-        turtle.turnLeft()
-        turtle.turnLeft()
-
-        heartbeat(moved > 0 and "FUEL_TRANSFERRED" or "WAITING_FOR_FUEL_STOCK")
-        if moved > 0 then
-            H.report(queenId, "SUPPLIER_TRANSFER", { stacks = moved })
-        end
-
-        sleep(C.supplier.transfer_interval)
     end
+
+    turtle.turnLeft()
+    turtle.turnLeft()
+
+    return movedItems, "OK"
+end
+
+term.clear()
+term.setCursorPos(1, 1)
+print("HIVE SUPPLIER 3.0 ONLINE")
+print("Input chest: FRONT")
+print("Output chest: BEHIND")
+print("Only coal, charcoal, coal blocks and blaze rods are relayed.")
+
+while true do
+    heartbeat("FUEL_RELAY")
+
+    local safe, command = safeTick()
+    if not safe then
+        H.report(queenId, "GOODBYE", { role = role, reason = command })
+        print("Supplier stopped: " .. tostring(command))
+        return
+    end
+
+    local moved, status = transferFuel()
+
+    if status ~= "OK" then
+        heartbeat("WAITING_FOR_CHESTS")
+        print(status)
+    elseif moved > 0 then
+        H.report(queenId, "SUPPLIER_TRANSFER", { items = moved })
+        print("Transferred fuel items: " .. tostring(moved))
+    end
+
+    sleep(C.supplier.transfer_interval)
 end
