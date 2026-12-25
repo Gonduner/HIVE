@@ -121,7 +121,8 @@ function H.isInfectionTarget(name, mode)
     if type(name) ~= "string" then return false end
     if mode == "OFF" then return false end
     if C.infection.biomass_targets[name] then return true end
-    if mode == "WORLD" and C.infection.world_targets[name] then return true end
+    if (mode == "WORLD" or mode == "OVERDRIVE")
+        and C.infection.world_targets[name] then return true end
     return false
 end
 
