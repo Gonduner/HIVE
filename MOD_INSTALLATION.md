@@ -6,6 +6,7 @@ The companion mod adds the actual HIVE world blocks. The CC:Tweaked scripts can 
 
 - `hive:hive_biomass`: ordinary HIVE growth. On a successful random tick it attempts to replace one adjacent allowlisted block.
 - `hive:hive_core`: a tougher, brighter growth anchor. On a successful random tick it can replace up to two adjacent allowlisted blocks.
+- Both blocks project a hostile-mob corruption field on random ticks. Biomass deals 1 magic damage and applies Wither briefly within 2 blocks. Core deals 2 magic damage and applies Wither within 4 blocks. The effect targets hostile Monster entities, not players.
 
 Growth uses Minecraft random ticks, so it only occurs in loaded chunks and is affected by the world's random tick speed. It does not force-load chunks.
 
@@ -94,5 +95,8 @@ Use a backup or disposable creative world first:
 - Place a chest, machine, ore and an unknown mod block beside a growth block; confirm none are replaced.
 - Walk within 24 blocks and confirm new growth stops.
 - Place a HIVE Core in a separate test patch and compare its growth rate with ordinary biomass.
+- Put a hostile monster near Biomass and Core separately; confirm their different damage/Wither ranges.
+- Put a player near infected blocks; confirm the aura never damages the player.
+- Pause growth with /hive growth pause or the Queen emergency port; confirm both spread and hostile-mob corruption stop.
 
 Do not enable `raid arm` or `mode overdrive confirm` in a valuable survival world until these tests and the normal HIVE safety tests pass.
