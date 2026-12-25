@@ -38,6 +38,9 @@ public final class HiveConfig {
     public static final ModConfigSpec.IntValue BLIGHT_SPREAD_CHANCE =
             BUILDER.comment("One successful Spore-only spread roll per this many random ticks received by Blight.")
                     .defineInRange("blightSpreadChance", 4, 1, 200);
+    public static final ModConfigSpec.IntValue VEIN_SPREAD_CHANCE =
+            BUILDER.comment("One successful stone-conversion roll per this many random ticks received by a Vein.")
+                    .defineInRange("veinSpreadChance", 5, 1, 200);
     public static final ModConfigSpec.IntValue CABLE_SPREAD_CHANCE =
             BUILDER.comment("One successful surface-tendril roll per this many attempts.")
                     .defineInRange("cableSpreadChance", 7, 1, 200);
