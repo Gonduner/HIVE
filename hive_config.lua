@@ -11,7 +11,7 @@ C.version = 3
 
 C.heartbeat_interval = 2
 C.heartbeat_timeout = 18
-C.player_scan_interval = 3
+C.player_scan_interval = 1
 
 C.player_detector_type = "player_detector"
 C.combat_enabled = false -- Sentinel alerts only; no physical PvP attacks in this release.
@@ -22,8 +22,8 @@ C.combat_enabled = false -- Sentinel alerts only; no physical PvP attacks in thi
 C.owner_safety = {
     enabled = true,
     dimension = "minecraft:overworld",
-    radius = 32,
-    scan_max_age = 10
+    radius = 48,
+    scan_max_age = 5
 }
 
 C.role_sequence = {
